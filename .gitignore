@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Coverage & Test artifacts
+coverage/
+
+# Environment files (keep .env.example committed)
+.env
+.env.local
+.env.*.local
+
+# Private local storage & logs
+storage/
+logs/
+*.log
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

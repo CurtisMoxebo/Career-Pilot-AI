@@ -1,0 +1,27 @@
+{
+  "name": "career-pilot-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n shared,api,web -c cyan,green,magenta \"npm run dev --workspace=@careerpilot/shared\" \"npm run dev --workspace=@careerpilot/api\" \"npm run dev --workspace=@careerpilot/web\"",
+    "build": "npm run build --workspace=@careerpilot/shared && npm run build --workspace=@careerpilot/api && npm run build --workspace=@careerpilot/web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.24.0",
+    "@vitest/coverage-v8": "^3.1.1",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.24.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.29.0",
+    "vitest": "^3.1.1"
+  }
+}
