@@ -13,7 +13,11 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "test:coverage": "npm run test:coverage --workspaces --if-present"
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "db:generate": "npm run db:generate --workspace=@careerpilot/api",
+    "db:migrate": "npm run db:migrate --workspace=@careerpilot/api",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspace=@careerpilot/api",
+    "db:seed": "npm run db:seed --workspace=@careerpilot/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

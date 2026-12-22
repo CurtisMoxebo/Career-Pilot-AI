@@ -1,0 +1,41 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: careerpilot-mariadb-dev
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-careerpilot_root}
+      MARIADB_DATABASE: ${MARIADB_DATABASE:-careerpilot_dev}
+      MARIADB_USER: ${MARIADB_USER:-careerpilot}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-careerpilot}
+    ports:
+      - "${MARIADB_DEV_PORT:-3306}:3306"
+    volumes:
+      - mariadb_dev_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mariadb-test:
+    image: mariadb:11.4
+    container_name: careerpilot-mariadb-test
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_TEST_ROOT_PASSWORD:-careerpilot_test_root}
+      MARIADB_DATABASE: ${MARIADB_TEST_DATABASE:-careerpilot_test}
+      MARIADB_USER: ${MARIADB_TEST_USER:-careerpilot}
+      MARIADB_PASSWORD: ${MARIADB_TEST_PASSWORD:-careerpilot}
+    ports:
+      - "${MARIADB_TEST_PORT:-3308}:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mariadb_dev_data:
