@@ -1,0 +1,550 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────────────
+
+enum AccountStatus {
+  active
+  suspended
+  deleted
+}
+
+enum Locale {
+  en
+  fr
+}
+
+enum ThemeMode {
+  system
+  light
+  dark
+}
+
+enum OAuthProvider {
+  google
+  github
+}
+
+enum WorkMode {
+  remote
+  hybrid
+  onsite
+}
+
+enum SeniorityLevel {
+  intern
+  junior
+  mid
+  senior
+  staff
+  lead
+  principal
+  manager
+}
+
+enum SkillProficiency {
+  beginner
+  intermediate
+  advanced
+  expert
+}
+
+enum JobSkillRequirement {
+  required
+  preferred
+}
+
+enum ResumeProcessingStatus {
+  uploaded
+  extracting
+  extracted
+  extraction_failed
+  analyzing
+  analyzed
+  analysis_failed
+}
+
+enum ApplicationStage {
+  interested
+  preparing
+  applied
+  interview
+  offer
+  rejected
+  withdrawn
+}
+
+enum CoverLetterTone {
+  technical_direct
+  executive_concise
+  warm_collaborative
+}
+
+enum InterviewSessionStatus {
+  in_progress
+  completed
+}
+
+enum ChatMessageRole {
+  user
+  assistant
+  system
+}
+
+enum NotificationType {
+  follow_up_reminder
+  resume_analyzed
+  system_alert
+}
+
+enum BackgroundTaskStatus {
+  queued
+  running
+  completed
+  failed
+}
+
+// ─── Identity, Auth & Preferences ───────────────────────────────────────────
+
+model User {
+  id                  String        @id @default(cuid())
+  email               String        @unique @db.VarChar(255)
+  passwordHash        String?       @db.VarChar(255)
+  accountStatus       AccountStatus @default(active)
+  preferredLocale     Locale?
+  preferredTheme      ThemeMode     @default(system)
+  consentVersion      String?       @db.VarChar(32)
+  consentAcceptedAt   DateTime?
+  piiRedactionEnabled Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  oauthAccounts       OAuthAccount[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  profile             UserProfile?
+  careerPreference    CareerPreference?
+  skills              UserSkill[]
+  experiences         Experience[]
+  educations          Education[]
+  resumes             Resume[]
+  jobMatches          JobMatch[]
+  savedJobs           SavedJob[]
+  applications        Application[]
+  coverLetters        CoverLetter[]
+  interviewSessions   InterviewSession[]
+  careerConversations CareerConversation[]
+  notifications       Notification[]
+  backgroundTasks     BackgroundTask[]
+
+  @@index([accountStatus])
+}
+
+model OAuthAccount {
+  id                String        @id @default(cuid())
+  userId            String
+  provider          OAuthProvider
+  providerAccountId String        @db.VarChar(255)
+  email             String?       @db.VarChar(255)
+  createdAt         DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ─── Professional Profile & Career Preferences ──────────────────────────────
+
+model UserProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  fullName     String   @db.VarChar(120)
+  summary      String?  @db.Text
+  phone        String?  @db.VarChar(40)
+  location     String?  @db.VarChar(120)
+  linkedinUrl  String?  @db.VarChar(255)
+  portfolioUrl String?  @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CareerPreference {
+  id                 String          @id @default(cuid())
+  userId             String          @unique
+  targetRoles        Json?
+  preferredLocations Json?
+  workMode           WorkMode?
+  seniorityLevel     SeniorityLevel?
+  searchSettings     Json?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Skill {
+  id             String   @id @default(cuid())
+  name           String   @db.VarChar(80)
+  normalizedName String   @unique @db.VarChar(80)
+  category       String?  @db.VarChar(60)
+  createdAt      DateTime @default(now())
+
+  userSkills UserSkill[]
+  jobSkills  JobSkill[]
+
+  @@index([category])
+}
+
+model UserSkill {
+  id               String           @id @default(cuid())
+  userId           String
+  skillId          String
+  proficiencyLevel SkillProficiency @default(intermediate)
+  evidence         String?          @db.VarChar(500)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@index([skillId])
+}
+
+model Experience {
+  id          String    @id @default(cuid())
+  userId      String
+  company     String    @db.VarChar(120)
+  title       String    @db.VarChar(120)
+  location    String?   @db.VarChar(120)
+  startDate   DateTime
+  endDate     DateTime?
+  isCurrent   Boolean   @default(false)
+  description String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Education {
+  id           String    @id @default(cuid())
+  userId       String
+  institution  String    @db.VarChar(160)
+  degree       String    @db.VarChar(120)
+  fieldOfStudy String?   @db.VarChar(120)
+  startDate    DateTime?
+  endDate      DateTime?
+  description  String?   @db.Text
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─── Resumes & AI Analysis ──────────────────────────────────────────────────
+
+model Resume {
+  id               String                 @id @default(cuid())
+  userId           String
+  originalFileName String                 @db.VarChar(255)
+  mimeType         String                 @db.VarChar(120)
+  fileSizeBytes    Int
+  storageKey       String                 @unique @db.VarChar(255)
+  extractedText    String?                @db.LongText
+  structuredData   Json?
+  version          Int                    @default(1)
+  isPrimary        Boolean                @default(false)
+  processingStatus ResumeProcessingStatus @default(uploaded)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses     ResumeAnalysis[]
+  jobMatches   JobMatch[]
+  applications Application[]
+
+  @@index([userId])
+  @@index([processingStatus])
+}
+
+model ResumeAnalysis {
+  id              String   @id @default(cuid())
+  resumeId        String
+  findings        Json
+  strengths       Json
+  gaps            Json
+  recommendations Json
+  overallScore    Int?
+  modelVersion    String   @db.VarChar(80)
+  createdAt       DateTime @default(now())
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId])
+}
+
+// ─── Jobs & Explainable Matching ────────────────────────────────────────────
+
+model Job {
+  id             String          @id @default(cuid())
+  title          String          @db.VarChar(180)
+  company        String          @db.VarChar(140)
+  description    String          @db.LongText
+  location       String?         @db.VarChar(140)
+  workMode       WorkMode?
+  seniorityLevel SeniorityLevel?
+  salaryRange    String?         @db.VarChar(100)
+  sourceName     String          @db.VarChar(80)
+  sourceUrl      String?         @db.VarChar(500)
+  externalId     String          @db.VarChar(180)
+  postedAt       DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  skills            JobSkill[]
+  matches           JobMatch[]
+  savedBy           SavedJob[]
+  applications      Application[]
+  coverLetters      CoverLetter[]
+  interviewSessions InterviewSession[]
+
+  @@unique([sourceName, externalId])
+  @@index([title])
+  @@index([workMode, seniorityLevel])
+}
+
+model JobSkill {
+  id               String              @id @default(cuid())
+  jobId            String
+  skillId          String
+  requirementLevel JobSkillRequirement @default(required)
+
+  job   Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, skillId])
+  @@index([skillId])
+}
+
+model JobMatch {
+  id                 String   @id @default(cuid())
+  userId             String
+  jobId              String
+  resumeId           String?
+  overallScore       Decimal  @db.Decimal(5, 2)
+  componentScores    Json
+  explanation        String?  @db.Text
+  calculationVersion String   @db.VarChar(32)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job    Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, jobId])
+  @@index([jobId])
+}
+
+// ─── Saved Jobs, Applications & Cover Letters ───────────────────────────────
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([jobId])
+}
+
+model Application {
+  id         String           @id @default(cuid())
+  userId     String
+  jobId      String
+  resumeId   String?
+  status     ApplicationStage @default(interested)
+  appliedAt  DateTime?
+  notes      String?          @db.Text
+  followUpAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  resume        Resume?        @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  coverLetters  CoverLetter[]
+  notifications Notification[]
+
+  @@index([userId, status])
+  @@index([followUpAt])
+}
+
+model CoverLetter {
+  id            String          @id @default(cuid())
+  userId        String
+  jobId         String?
+  applicationId String?
+  tone          CoverLetterTone @default(technical_direct)
+  draftContent  String          @db.LongText
+  editedContent String?         @db.LongText
+  version       Int             @default(1)
+  isReviewed    Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job         Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([applicationId])
+}
+
+// ─── Interview Prep, Career Coach, Notifications & Background Tasks ─────────
+
+model InterviewSession {
+  id              String                 @id @default(cuid())
+  userId          String
+  jobId           String?
+  roleTitle       String                 @db.VarChar(180)
+  status          InterviewSessionStatus @default(in_progress)
+  summaryFeedback String?                @db.Text
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job?                @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  questions InterviewQuestion[]
+
+  @@index([userId])
+}
+
+model InterviewQuestion {
+  id             String   @id @default(cuid())
+  sessionId      String
+  orderIndex     Int
+  questionText   String   @db.Text
+  category       String?  @db.VarChar(80)
+  userAnswer     String?  @db.LongText
+  feedbackScores Json?
+  feedbackNotes  String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  session InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, orderIndex])
+}
+
+model CareerConversation {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String   @db.VarChar(180)
+  contextSnapshot Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages CareerMessage[]
+
+  @@index([userId])
+}
+
+model CareerMessage {
+  id             String          @id @default(cuid())
+  conversationId String
+  role           ChatMessageRole
+  content        String          @db.LongText
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+
+  conversation CareerConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Notification {
+  id            String           @id @default(cuid())
+  userId        String
+  applicationId String?
+  type          NotificationType
+  title         String           @db.VarChar(180)
+  body          String           @db.Text
+  scheduledFor  DateTime?
+  readAt        DateTime?
+  createdAt     DateTime         @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt])
+  @@index([scheduledFor])
+}
+
+model BackgroundTask {
+  id           String               @id @default(cuid())
+  userId       String?
+  taskType     String               @db.VarChar(80)
+  status       BackgroundTaskStatus @default(queued)
+  payload      Json
+  result       Json?
+  errorMessage String?              @db.Text
+  attempts     Int                  @default(0)
+  scheduledFor DateTime             @default(now())
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, scheduledFor])
+  @@index([userId])
+}
