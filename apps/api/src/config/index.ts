@@ -42,6 +42,8 @@ export interface AppConfig {
   readonly logging: {
     readonly level: 'debug' | 'info' | 'warn' | 'error';
     readonly format: 'pretty' | 'json';
+    readonly dir?: string;
+    readonly retentionDays: number;
   };
 }
 
@@ -107,6 +109,8 @@ export function loadConfig(
     logging: {
       level: env.LOG_LEVEL,
       format: env.LOG_FORMAT,
+      dir: env.LOG_DIR,
+      retentionDays: env.LOG_RETENTION_DAYS,
     },
   };
 }
