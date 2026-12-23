@@ -93,6 +93,8 @@ export const envSchema = z
       .enum(['debug', 'info', 'warn', 'error'])
       .default('info'),
     LOG_FORMAT: z.enum(['pretty', 'json']).default('json'),
+    LOG_DIR: z.string().optional(),
+    LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   })
   .superRefine((data, ctx) => {
     const totalWeight =

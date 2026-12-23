@@ -3,6 +3,7 @@ import type { AppConfig } from '../config/index.js';
 import { createPrismaClient } from '../database/prisma.js';
 import {
   ConsoleEmailService,
+  createDailyRotatingFileWriter,
   DatabaseTaskQueue,
   GeminiAIProvider,
   LocalPrivateFileStorage,
@@ -60,8 +61,25 @@ export function createContainer(
   config: AppConfig,
   overrides: ContainerOverrides = {},
 ): AppContainer {
+  const logWriter = config.logging.dir
+    ? (() => {
+        const fileWriter = createDailyRotatingFileWriter({
+          logDir: config.logging.dir,
+          retentionDays: config.logging.retentionDays,
+        });
+        return (line: string) => {
+          process.stdout.write(`${line}\n`);
+          fileWriter(line);
+        };
+      })()
+    : undefined;
+
   const logger =
-    overrides.logger ?? new StructuredLogger({ level: config.logging.level });
+    overrides.logger ??
+    new StructuredLogger({
+      level: config.logging.level,
+      writer: logWriter,
+    });
 
   const prisma =
     overrides.prisma ??

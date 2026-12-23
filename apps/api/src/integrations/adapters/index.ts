@@ -1,4 +1,5 @@
 export * from './structured-logger.adapter.js';
+export * from './rotating-file-writer.js';
 export * from './scrypt-password-hasher.adapter.js';
 export * from './local-file-storage.adapter.js';
 export * from './console-email.adapter.js';

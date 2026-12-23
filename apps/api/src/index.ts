@@ -1,23 +1,11 @@
 import 'dotenv/config';
-import express from 'express';
+import { createApp } from './app.js';
 import { loadConfig } from './config/index.js';
 import { createContainer } from './container/create-container.js';
 
 const config = loadConfig();
 const container = createContainer(config);
-const app = express();
-
-app.use(express.json());
-
-app.get('/api/health', (_req, res) => {
-  res.json({
-    data: {
-      status: 'ok',
-      env: config.nodeEnv,
-      aiProvider: container.aiProvider.providerName,
-    },
-  });
-});
+const app = createApp(container);
 
 app.listen(config.port, () => {
   container.logger.info('CareerPilot API started', {
