@@ -135,7 +135,13 @@ export function createContainer(
     overrides.authRepository ?? new PrismaAuthRepository(prisma);
   const authService =
     overrides.authService ??
-    new AuthService(authRepository, passwordHasher, tokenService, logger);
+    new AuthService(
+      authRepository,
+      passwordHasher,
+      tokenService,
+      logger,
+      oauthProviderRegistry,
+    );
 
   return {
     config,

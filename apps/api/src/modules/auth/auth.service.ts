@@ -2,10 +2,12 @@ import {
   ERROR_CODES,
   type Locale,
   type LoginDto,
+  type OAuthProviderName,
   type RegisterDto,
   type ThemeMode,
 } from '@careerpilot/shared';
 import type { ILogger, IPasswordHasher } from '../../integrations/interfaces/index.js';
+import type { OAuthProviderRegistry } from '../../integrations/registries/index.js';
 import { AppError } from '../../middleware/app-error.js';
 import type { AuthUserRecord, IAuthRepository } from './auth.repository.js';
 import type { TokenService } from './token.service.js';
@@ -42,6 +44,7 @@ export class AuthService {
     private readonly passwordHasher: IPasswordHasher,
     private readonly tokenService: TokenService,
     private readonly logger: ILogger,
+    private readonly oauthRegistry?: OAuthProviderRegistry,
   ) {}
 
   private async issueSession(user: AuthUserRecord): Promise<AuthSessionResult> {
@@ -177,5 +180,75 @@ export class AuthService {
       throw AppError.unauthorized(ERROR_CODES.AUTH_UNAUTHORIZED);
     }
     return toPublicUser(user);
+  }
+
+  getOAuthAuthorizationUrl(
+    providerName: OAuthProviderName,
+    state: string,
+  ): string {
+    if (!this.oauthRegistry || !this.oauthRegistry.has(providerName)) {
+      throw AppError.badRequest(
+        ERROR_CODES.AUTH_OAUTH_PROVIDER_UNSUPPORTED,
+        `OAuth provider "${providerName}" is not configured`,
+      );
+    }
+    return this.oauthRegistry.get(providerName).getAuthorizationUrl(state);
+  }
+
+  async loginWithOAuth(
+    providerName: OAuthProviderName,
+    code: string,
+  ): Promise<AuthSessionResult> {
+    if (!this.oauthRegistry || !this.oauthRegistry.has(providerName)) {
+      throw AppError.badRequest(
+        ERROR_CODES.AUTH_OAUTH_PROVIDER_UNSUPPORTED,
+        `OAuth provider "${providerName}" is not configured`,
+      );
+    }
+
+    const provider = this.oauthRegistry.get(providerName);
+    const profile = await provider.exchangeCodeForProfile(code);
+
+    let user = await this.authRepo.findUserByOAuthAccount(
+      profile.provider,
+      profile.providerAccountId,
+    );
+
+    if (!user) {
+      const existingByEmail = await this.authRepo.findUserByEmail(profile.email);
+      if (existingByEmail) {
+        await this.authRepo.linkOAuthAccount({
+          userId: existingByEmail.id,
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+          email: profile.email,
+        });
+        user = existingByEmail;
+        this.logger.info('Linked OAuth account to existing user', {
+          userId: user.id,
+          provider: profile.provider,
+        });
+      } else {
+        user = await this.authRepo.createOAuthUserWithProfile({
+          email: profile.email,
+          fullName: profile.fullName,
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+        });
+        this.logger.info('Created new user via OAuth', {
+          userId: user.id,
+          provider: profile.provider,
+        });
+      }
+    }
+
+    if (user.accountStatus !== 'active') {
+      throw AppError.unauthorized(
+        ERROR_CODES.AUTH_UNAUTHORIZED,
+        'Account is not active',
+      );
+    }
+
+    return this.issueSession(user);
   }
 }

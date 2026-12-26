@@ -1,4 +1,4 @@
-import type { Locale, ThemeMode } from '@careerpilot/shared';
+import type { Locale, OAuthProviderName, ThemeMode } from '@careerpilot/shared';
 import type { PrismaClient } from '@prisma/client';
 
 export interface AuthUserRecord {
@@ -40,6 +40,22 @@ export interface IAuthRepository {
   findRefreshTokenByHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
   revokeRefreshToken(id: string): Promise<void>;
   revokeAllUserRefreshTokens(userId: string): Promise<void>;
+  findUserByOAuthAccount(
+    provider: OAuthProviderName,
+    providerAccountId: string,
+  ): Promise<AuthUserRecord | null>;
+  linkOAuthAccount(input: {
+    readonly userId: string;
+    readonly provider: OAuthProviderName;
+    readonly providerAccountId: string;
+    readonly email: string;
+  }): Promise<void>;
+  createOAuthUserWithProfile(input: {
+    readonly email: string;
+    readonly fullName: string;
+    readonly provider: OAuthProviderName;
+    readonly providerAccountId: string;
+  }): Promise<AuthUserRecord>;
 }
 
 const USER_SELECT = {
@@ -168,5 +184,58 @@ export class PrismaAuthRepository implements IAuthRepository {
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  }
+
+  async findUserByOAuthAccount(
+    provider: OAuthProviderName,
+    providerAccountId: string,
+  ): Promise<AuthUserRecord | null> {
+    const account = await this.prisma.oAuthAccount.findUnique({
+      where: { provider_providerAccountId: { provider, providerAccountId } },
+      select: { user: { select: USER_SELECT } },
+    });
+    return mapUser(account?.user ?? null);
+  }
+
+  async linkOAuthAccount(input: {
+    readonly userId: string;
+    readonly provider: OAuthProviderName;
+    readonly providerAccountId: string;
+    readonly email: string;
+  }): Promise<void> {
+    await this.prisma.oAuthAccount.create({
+      data: {
+        userId: input.userId,
+        provider: input.provider,
+        providerAccountId: input.providerAccountId,
+        email: input.email,
+      },
+    });
+  }
+
+  async createOAuthUserWithProfile(input: {
+    readonly email: string;
+    readonly fullName: string;
+    readonly provider: OAuthProviderName;
+    readonly providerAccountId: string;
+  }): Promise<AuthUserRecord> {
+    const row = await this.prisma.user.create({
+      data: {
+        email: input.email,
+        passwordHash: null,
+        consentVersion: 'oauth-v1.0',
+        consentAcceptedAt: new Date(),
+        profile: { create: { fullName: input.fullName } },
+        oauthAccounts: {
+          create: {
+            provider: input.provider,
+            providerAccountId: input.providerAccountId,
+            email: input.email,
+          },
+        },
+      },
+      select: USER_SELECT,
+    });
+    return mapUser(row)!;
   }
 }
