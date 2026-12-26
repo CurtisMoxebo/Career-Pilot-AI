@@ -17,6 +17,18 @@ export interface AppConfig {
     readonly jwtRefreshTtl: string;
     readonly passwordHasher: 'argon2' | 'bcrypt';
   };
+  readonly oauth: {
+    readonly google?: {
+      readonly clientId: string;
+      readonly clientSecret: string;
+      readonly callbackUrl: string;
+    };
+    readonly github?: {
+      readonly clientId: string;
+      readonly clientSecret: string;
+      readonly callbackUrl: string;
+    };
+  };
   readonly ai: {
     readonly provider: 'gemini' | 'mock';
     readonly geminiApiKey?: string;
@@ -76,6 +88,28 @@ export function loadConfig(
       jwtRefreshSecret: env.JWT_REFRESH_SECRET,
       jwtRefreshTtl: env.JWT_REFRESH_TTL,
       passwordHasher: env.PASSWORD_HASHER,
+    },
+    oauth: {
+      google:
+        env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+          ? {
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+              callbackUrl:
+                env.GOOGLE_CALLBACK_URL ||
+                `${env.API_BASE_URL}/api/auth/oauth/google/callback`,
+            }
+          : undefined,
+      github:
+        env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+          ? {
+              clientId: env.GITHUB_CLIENT_ID,
+              clientSecret: env.GITHUB_CLIENT_SECRET,
+              callbackUrl:
+                env.GITHUB_CALLBACK_URL ||
+                `${env.API_BASE_URL}/api/auth/oauth/github/callback`,
+            }
+          : undefined,
     },
     ai: {
       provider: env.AI_PROVIDER,

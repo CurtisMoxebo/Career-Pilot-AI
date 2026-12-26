@@ -6,6 +6,8 @@ import {
   createDailyRotatingFileWriter,
   DatabaseTaskQueue,
   GeminiAIProvider,
+  GitHubOAuthProvider,
+  GoogleOAuthProvider,
   LocalPrivateFileStorage,
   MariaDbJobSearchProvider,
   MockAIProvider,
@@ -108,6 +110,18 @@ export function createContainer(
 
   const oauthProviderRegistry =
     overrides.oauthProviderRegistry ?? new OAuthProviderRegistry();
+  if (!overrides.oauthProviderRegistry) {
+    if (config.oauth.google) {
+      oauthProviderRegistry.register(
+        new GoogleOAuthProvider(config.oauth.google),
+      );
+    }
+    if (config.oauth.github) {
+      oauthProviderRegistry.register(
+        new GitHubOAuthProvider(config.oauth.github),
+      );
+    }
+  }
 
   const passwordHasher = overrides.passwordHasher ?? new ScryptPasswordHasher();
   const tokenService =
