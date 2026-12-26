@@ -7,3 +7,5 @@ export * from './txt-resume-parser.adapter.js';
 export * from './gemini-ai.adapter.js';
 export * from './database-task-queue.adapter.js';
 export * from './mariadb-job-search.adapter.js';
+export * from './google-oauth.adapter.js';
+export * from './github-oauth.adapter.js';

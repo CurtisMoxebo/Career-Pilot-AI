@@ -50,6 +50,7 @@ export function createApp(container: AppContainer): Express {
       authService: container.authService,
       tokenService: container.tokenService,
       isProduction: container.config.nodeEnv === 'production',
+      appBaseUrl: container.config.appBaseUrl,
     }),
   );
 
