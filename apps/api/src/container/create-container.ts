@@ -27,6 +27,12 @@ import {
   OAuthProviderRegistry,
   ResumeParserRegistry,
 } from '../integrations/registries/index.js';
+import {
+  PrismaAuthRepository,
+  type IAuthRepository,
+} from '../modules/auth/auth.repository.js';
+import { AuthService } from '../modules/auth/auth.service.js';
+import { TokenService } from '../modules/auth/token.service.js';
 
 export interface AppContainer {
   readonly config: AppConfig;
@@ -41,6 +47,9 @@ export interface AppContainer {
   readonly resumeParserRegistry: ResumeParserRegistry;
   readonly jobSourceRegistry: JobSourceRegistry;
   readonly oauthProviderRegistry: OAuthProviderRegistry;
+  readonly tokenService: TokenService;
+  readonly authRepository: IAuthRepository;
+  readonly authService: AuthService;
 }
 
 export type ContainerOverrides = Partial<Omit<AppContainer, 'config'>>;
@@ -100,6 +109,20 @@ export function createContainer(
   const oauthProviderRegistry =
     overrides.oauthProviderRegistry ?? new OAuthProviderRegistry();
 
+  const passwordHasher = overrides.passwordHasher ?? new ScryptPasswordHasher();
+  const tokenService =
+    overrides.tokenService ??
+    new TokenService({
+      accessSecret: config.auth.jwtAccessSecret,
+      accessTtl: config.auth.jwtAccessTtl,
+      refreshTtl: config.auth.jwtRefreshTtl,
+    });
+  const authRepository =
+    overrides.authRepository ?? new PrismaAuthRepository(prisma);
+  const authService =
+    overrides.authService ??
+    new AuthService(authRepository, passwordHasher, tokenService, logger);
+
   return {
     config,
     prisma,
@@ -110,11 +133,14 @@ export function createContainer(
       new LocalPrivateFileStorage(config.storage.privateUploadDir),
     emailService: overrides.emailService ?? new ConsoleEmailService(logger),
     taskQueue: overrides.taskQueue ?? new DatabaseTaskQueue(prisma),
-    passwordHasher: overrides.passwordHasher ?? new ScryptPasswordHasher(),
+    passwordHasher,
     jobSearchProvider:
       overrides.jobSearchProvider ?? new MariaDbJobSearchProvider(prisma),
     resumeParserRegistry,
     jobSourceRegistry,
     oauthProviderRegistry,
+    tokenService,
+    authRepository,
+    authService,
   };
 }

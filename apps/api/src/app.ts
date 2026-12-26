@@ -5,6 +5,7 @@ import {
   notFoundHandler,
 } from './middleware/error-handler.middleware.js';
 import { createRequestContextMiddleware } from './middleware/request-context.middleware.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 
 export function createApp(container: AppContainer): Express {
   const app = express();
@@ -42,6 +43,15 @@ export function createApp(container: AppContainer): Express {
       });
     }
   });
+
+  app.use(
+    '/api/auth',
+    createAuthRouter({
+      authService: container.authService,
+      tokenService: container.tokenService,
+      isProduction: container.config.nodeEnv === 'production',
+    }),
+  );
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(container.logger));
