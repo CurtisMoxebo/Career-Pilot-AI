@@ -1,9 +1,14 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../App.js';
 
 describe('App', () => {
-  it('renders CareerPilot AI heading and resolved API base URL', () => {
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
+
+  it('renders CareerPilot AI inside AppShell with resolved API base URL', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'CareerPilot AI' })).toBeTruthy();
