@@ -9,6 +9,7 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov', 'json-summary'],
       include: ['src/**/*.ts'],
       exclude: [
+        'prisma/generated/**',
         'src/**/*.test.ts',
         'src/**/*.interface.ts',
         'src/**/*.d.ts',
