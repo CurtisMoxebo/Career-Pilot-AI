@@ -62,15 +62,15 @@ describe('AppRoutes', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: 'CareerPilot AI' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeTruthy();
     expect(screen.getByTestId('api-base-url').textContent).toBe('/api');
 
     fireEvent.click(screen.getByRole('button', { name: /Job Discovery/i }));
-    expect(screen.getByRole('heading', { name: 'Job Discovery' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Job Discovery', level: 1 })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Profile & Settings/i }));
     expect(
-      screen.getByRole('heading', { name: 'Account, Security & Preferences' }),
+      screen.getByRole('heading', { name: 'Profile & Settings', level: 1 }),
     ).toBeTruthy();
   });
 });

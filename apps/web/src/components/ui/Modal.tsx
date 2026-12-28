@@ -37,7 +37,7 @@ export function Modal({
       aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-4"
     >
-      <div className="w-full max-w-lg rounded-lg border border-outline-variant bg-surface-lowest p-6 text-on-surface shadow-lg">
+      <div className="w-full max-w-lg rounded-lg border border-outline-variant bg-surface-field p-6 text-on-surface shadow-lg">
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="font-serif text-2xl text-on-surface">{title}</h2>
           <button

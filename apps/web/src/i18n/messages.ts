@@ -81,6 +81,9 @@ export const MESSAGES = {
     'auth.resetSuccess': 'Your password has been updated. You can now sign in.',
     'auth.backToSignIn': 'Back to Sign In',
     'settings.accountSectionTitle': 'Account, Security & Preferences',
+    'settings.pageSubtitle':
+      'Professional identity, target preferences, and privacy controls.',
+    'settings.oauthPasswordManaged': 'Managed by OAuth provider',
     'settings.themeLabel': 'Theme Preference',
     'settings.themeSystem': 'System Default',
     'settings.themeLight': 'Light',
@@ -206,6 +209,9 @@ export const MESSAGES = {
       'Votre mot de passe a été mis à jour. Vous pouvez maintenant vous connecter.',
     'auth.backToSignIn': 'Retour à la connexion',
     'settings.accountSectionTitle': 'Compte, sécurité et préférences',
+    'settings.pageSubtitle':
+      'Identité professionnelle, préférences cibles et contrôles de confidentialité.',
+    'settings.oauthPasswordManaged': 'Géré par le fournisseur OAuth',
     'settings.themeLabel': 'Préférence de thème',
     'settings.themeSystem': 'Système par défaut',
     'settings.themeLight': 'Clair',

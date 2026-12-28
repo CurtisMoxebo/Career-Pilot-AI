@@ -1,4 +1,4 @@
-import type { Locale } from '@careerpilot/shared';
+import type { Locale, ThemeMode } from '@careerpilot/shared';
 import { useEffect, useRef, useState } from 'react';
 import { LOCALE_OPTIONS } from '../../i18n/messages.js';
 import { useI18n } from '../../providers/i18n-provider.js';
@@ -40,12 +40,16 @@ export interface HeaderControlsProps {
   readonly unreadNotifications?: number;
   readonly onNotificationsClick?: () => void;
   readonly showNotifications?: boolean;
+  readonly onLocaleSelect?: (locale: Locale) => void;
+  readonly onThemeSelect?: (theme: ThemeMode) => void;
 }
 
 export function HeaderControls({
   unreadNotifications = 0,
   onNotificationsClick,
   showNotifications = true,
+  onLocaleSelect,
+  onThemeSelect,
 }: HeaderControlsProps) {
   const { locale, setLocale, t } = useI18n();
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -139,6 +143,7 @@ export function HeaderControls({
                   aria-selected={isSelected}
                   onClick={() => {
                     setLocale(opt.code);
+                    onLocaleSelect?.(opt.code);
                     setMenuOpen(false);
                   }}
                   className={`flex w-full cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-xs font-semibold transition-colors ${
@@ -161,7 +166,12 @@ export function HeaderControls({
 
       <button
         type="button"
-        onClick={toggleTheme}
+        onClick={() => {
+          const nextTheme: ThemeMode =
+            resolvedTheme === 'dark' ? 'light' : 'dark';
+          toggleTheme();
+          onThemeSelect?.(nextTheme);
+        }}
         aria-label={
           resolvedTheme === 'dark'
             ? t('header.switchToLight')

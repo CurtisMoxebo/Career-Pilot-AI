@@ -62,19 +62,49 @@ function WorkspaceSection({ titleKey }: { readonly titleKey: TranslationKey }) {
   );
 }
 
+const ROUTE_META: Record<
+  NavRouteId,
+  { readonly titleKey: TranslationKey; readonly subtitleKey: TranslationKey }
+> = {
+  dashboard: { titleKey: 'nav.dashboard', subtitleKey: 'app.tagline' },
+  jobs: { titleKey: 'nav.jobs', subtitleKey: 'app.tagline' },
+  resumes: { titleKey: 'nav.resumes', subtitleKey: 'app.tagline' },
+  applications: { titleKey: 'nav.applications', subtitleKey: 'app.tagline' },
+  'interview-prep': {
+    titleKey: 'nav.interviewPrep',
+    subtitleKey: 'app.tagline',
+  },
+  'career-coach': { titleKey: 'nav.careerCoach', subtitleKey: 'app.tagline' },
+  profile: {
+    titleKey: 'nav.profileSettings',
+    subtitleKey: 'settings.pageSubtitle',
+  },
+};
+
 function ProtectedWorkspaceLayout() {
   const { t } = useI18n();
-  const { logout } = useAuth();
+  const { logout, apiClient } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const activeRoute = resolveNavRoute(location.pathname);
+  const meta = ROUTE_META[activeRoute];
 
   return (
     <AppShell
       activeRoute={activeRoute}
       onNavigate={(nextRoute) => navigate(ROUTE_TO_PATH[nextRoute])}
-      title={t('app.name')}
-      subtitle={t('app.tagline')}
+      title={t(meta.titleKey)}
+      subtitle={t(meta.subtitleKey)}
+      onLocaleSelect={(preferredLocale) => {
+        void apiClient
+          .patch('/account/ui-preferences', { preferredLocale })
+          .catch(() => {});
+      }}
+      onThemeSelect={(preferredTheme) => {
+        void apiClient
+          .patch('/account/ui-preferences', { preferredTheme })
+          .catch(() => {});
+      }}
       headerAction={
         <Button
           variant="outline"

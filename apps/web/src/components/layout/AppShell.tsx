@@ -1,3 +1,4 @@
+import type { Locale, ThemeMode } from '@careerpilot/shared';
 import { useState, type ReactNode } from 'react';
 import type { TranslationKey } from '../../i18n/messages.js';
 import { useI18n } from '../../providers/i18n-provider.js';
@@ -76,6 +77,8 @@ export interface AppShellProps {
   readonly subtitle?: string;
   readonly headerAction?: ReactNode;
   readonly unreadNotifications?: number;
+  readonly onLocaleSelect?: (locale: Locale) => void;
+  readonly onThemeSelect?: (theme: ThemeMode) => void;
   readonly children: ReactNode;
 }
 
@@ -86,6 +89,8 @@ export function AppShell({
   subtitle,
   headerAction,
   unreadNotifications = 0,
+  onLocaleSelect,
+  onThemeSelect,
   children,
 }: AppShellProps) {
   const { t } = useI18n();
@@ -185,7 +190,11 @@ export function AppShell({
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            <HeaderControls unreadNotifications={unreadNotifications} />
+            <HeaderControls
+              unreadNotifications={unreadNotifications}
+              onLocaleSelect={onLocaleSelect}
+              onThemeSelect={onThemeSelect}
+            />
             {headerAction ? (
               <div className="hidden sm:block">{headerAction}</div>
             ) : null}

@@ -36,7 +36,7 @@ describe('SettingsPage (US-2.5)', () => {
     window.localStorage.clear();
   });
 
-  it('displays connected OAuth accounts, persists theme/locale/PII preferences, exports data, and deletes account with confirmation', async () => {
+  it('persists theme/locale/PII preferences, changes password, exports data, and deletes account with confirmation', async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.endsWith('/account/settings')) {
@@ -61,7 +61,9 @@ describe('SettingsPage (US-2.5)', () => {
         });
       }
       if (url.endsWith('/account/export')) {
-        return makeJsonResponse({ data: { user: { email: 'elena@example.org' } } });
+        return makeJsonResponse({
+          data: { user: { email: 'elena@example.org' } },
+        });
       }
       return makeJsonResponse({ data: { ok: true } });
     }) as unknown as typeof fetch;
@@ -92,9 +94,57 @@ describe('SettingsPage (US-2.5)', () => {
         'Connected',
       );
     });
+    expect(screen.getByText('Elena Rostova')).toBeTruthy();
     expect(screen.getByTestId('oauth-status-github').textContent).toContain(
       'Not connected',
     );
+
+    // Change Theme & Language preferences
+    fireEvent.change(screen.getByLabelText('Theme Preference'), {
+      target: { value: 'dark' },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain(
+        'Preferences saved',
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText('Interface & AI Output Language'), {
+      target: { value: 'fr' },
+    });
+    await waitFor(() => {
+      expect(screen.getByText('Compte, sécurité et préférences')).toBeTruthy();
+    });
+
+    // Switch back to English for remaining assertions
+    fireEvent.change(
+      screen.getByLabelText('Langue de l’interface et de l’IA'),
+      { target: { value: 'en' } },
+    );
+
+    // Open Change Password modal, test mismatch, then succeed
+    fireEvent.click(screen.getByRole('button', { name: 'Change Password' }));
+    fireEvent.change(screen.getByLabelText('Current password'), {
+      target: { value: 'CurrentPass123!' },
+    });
+    fireEvent.change(screen.getByLabelText('New password'), {
+      target: { value: 'BrandNewPass123!' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+      target: { value: 'DifferentPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+    expect(screen.getByRole('alert').textContent).toContain('do not match');
+
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+      target: { value: 'BrandNewPass123!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain(
+        'Password updated successfully',
+      );
+    });
 
     // Toggle PII redaction
     fireEvent.click(screen.getByLabelText('AI Resume & Match Processing'));
@@ -123,6 +173,55 @@ describe('SettingsPage (US-2.5)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Login Page')).toBeTruthy();
+    });
+  });
+
+  it('disables password change for OAuth-only users without a local password', async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeJsonResponse({
+        data: {
+          id: 'usr_2',
+          email: 'oauth@example.org',
+          hasPassword: false,
+          preferredLocale: 'en',
+          preferredTheme: 'dark',
+          consentVersion: 'oauth-v1.0',
+          consentAcceptedAt: '2026-12-20T00:00:00.000Z',
+          piiRedactionEnabled: true,
+          connectedAccounts: [
+            {
+              provider: 'github',
+              email: 'oauth@example.org',
+              createdAt: '2026-12-20T00:00:00.000Z',
+            },
+          ],
+        },
+      }),
+    ) as unknown as typeof fetch;
+
+    render(
+      <ThemeProvider initialTheme="dark">
+        <I18nProvider initialLocale="en">
+          <MemoryRouter initialEntries={['/settings']}>
+            <AuthProvider
+              apiBaseUrl="/api"
+              fetchImpl={fetchImpl}
+              skipInitialRefresh
+              initialUser={{ ...MOCK_USER, email: 'oauth@example.org' }}
+              initialAccessToken="tok_valid"
+            >
+              <SettingsPage />
+            </AuthProvider>
+          </MemoryRouter>
+        </I18nProvider>
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      const btn = screen.getByRole('button', {
+        name: 'Managed by OAuth provider',
+      }) as HTMLButtonElement;
+      expect(btn.disabled).toBe(true);
     });
   });
 });

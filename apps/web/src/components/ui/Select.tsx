@@ -33,7 +33,7 @@ export function Select({
       <select
         id={selectId}
         aria-invalid={error ? true : undefined}
-        className={`rounded-md border bg-surface-lowest px-3 py-2 text-sm text-on-surface focus-visible:outline-2 focus-visible:outline-primary ${
+        className={`rounded-[6px] border bg-surface-field px-3 py-2 text-sm text-on-surface focus-visible:outline-2 focus-visible:outline-primary ${
           error ? 'border-error' : 'border-outline-variant'
         } ${className}`.trim()}
         {...rest}

@@ -35,6 +35,15 @@ interface AccountSettingsData {
   readonly connectedAccounts: readonly ConnectedAccountItem[];
 }
 
+function getUserInitials(fullName: string | undefined, email: string | undefined): string {
+  const source = fullName?.trim() || email?.trim() || 'U';
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const { themeMode, setThemeMode } = useTheme();
@@ -59,6 +68,7 @@ export function SettingsPage() {
   // Delete Account modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -189,13 +199,13 @@ export function SettingsPage() {
     event.preventDefault();
     if (deleteConfirmation !== 'DELETE') return;
     setDeleting(true);
-    setErrorMessage(null);
+    setDeleteError(null);
     try {
       await apiClient.delete('/account', { confirmation: 'DELETE' });
       await logout();
       navigate('/login', { replace: true });
     } catch (error) {
-      setErrorMessage(resolveError(error));
+      setDeleteError(resolveError(error));
     } finally {
       setDeleting(false);
     }
@@ -204,9 +214,29 @@ export function SettingsPage() {
   const connectedProviders = new Set(
     (settings?.connectedAccounts ?? []).map((acc) => acc.provider),
   );
+  const canChangePassword = settings ? settings.hasPassword : true;
+  const displayEmail = settings?.email ?? user?.email ?? '';
+  const displayName = user?.fullName || displayEmail;
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Identity Header Card (matches Profile & Settings mockup top banner) */}
+      <Card>
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container font-mono text-base font-semibold text-on-surface">
+            {getUserInitials(user?.fullName, displayEmail)}
+          </div>
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-semibold text-on-surface">
+              {displayName}
+            </h2>
+            <p className="truncate text-sm text-on-surface-variant">
+              {displayEmail}
+            </p>
+          </div>
+        </div>
+      </Card>
+
       {statusMessage ? (
         <div
           role="status"
@@ -242,16 +272,19 @@ export function SettingsPage() {
               ]}
             />
 
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-on-surface">
                 {t('settings.passwordLabel')}
               </span>
               <Button
                 variant="outline"
+                disabled={!canChangePassword}
                 onClick={() => setPasswordModalOpen(true)}
                 className="justify-start"
               >
-                {t('settings.changePasswordButton')}
+                {canChangePassword
+                  ? t('settings.changePasswordButton')
+                  : t('settings.oauthPasswordManaged')}
               </Button>
             </div>
           </div>
@@ -348,7 +381,11 @@ export function SettingsPage() {
               <Button
                 variant="danger"
                 size="sm"
-                onClick={() => setDeleteModalOpen(true)}
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteConfirmation('');
+                  setDeleteModalOpen(true);
+                }}
               >
                 {t('settings.deleteAccountButton')}
               </Button>
@@ -420,6 +457,15 @@ export function SettingsPage() {
           className="flex flex-col gap-4"
           autoComplete="off"
         >
+          {deleteError ? (
+            <div
+              role="alert"
+              className="rounded-[6px] border border-error bg-error-container px-3 py-2 text-xs text-on-error-container"
+            >
+              {deleteError}
+            </div>
+          ) : null}
+
           <p className="text-sm text-on-surface-variant">
             {t('settings.deleteModalDescription')}
           </p>
