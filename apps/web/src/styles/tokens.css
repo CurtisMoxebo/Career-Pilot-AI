@@ -5,7 +5,7 @@
   --color-primary: #0037b0;
   --color-on-primary: #ffffff;
   --color-primary-container: #1d4ed8;
-  --color-on-primary-container: #cad3ff;
+  --color-on-primary-container: #ffffff;
 
   --color-secondary: #805600;
   --color-on-secondary: #ffffff;
@@ -30,6 +30,10 @@
   --color-surface-high: #e8e7f3;
   --color-surface-highest: #e2e1ed;
 
+  --color-surface-field: #ffffff;
+  --color-surface-tab-track: #ededf9;
+  --color-surface-tab-active: #ffffff;
+
   --color-on-surface: #1a1b23;
   --color-on-surface-variant: #434655;
   --color-outline: #747686;
@@ -40,7 +44,7 @@
   --color-primary: #b7c4ff;
   --color-on-primary: #002682;
   --color-primary-container: #1d4ed8;
-  --color-on-primary-container: #cad3ff;
+  --color-on-primary-container: #ffffff;
 
   --color-secondary: #ffba46;
   --color-on-secondary: #442c00;
@@ -64,6 +68,10 @@
   --color-surface-container: #1e1f27;
   --color-surface-high: #282932;
   --color-surface-highest: #33343d;
+
+  --color-surface-field: #1e1f27;
+  --color-surface-tab-track: #1a1b23;
+  --color-surface-tab-active: #282932;
 
   --color-on-surface: #e2e1ed;
   --color-on-surface-variant: #c4c5d7;
@@ -97,11 +105,16 @@
   --color-surface-high: var(--color-surface-high);
   --color-surface-highest: var(--color-surface-highest);
 
+  --color-surface-field: var(--color-surface-field);
+  --color-surface-tab-track: var(--color-surface-tab-track);
+  --color-surface-tab-active: var(--color-surface-tab-active);
+
   --color-on-surface: var(--color-on-surface);
   --color-on-surface-variant: var(--color-on-surface-variant);
   --color-outline: var(--color-outline);
   --color-outline-variant: var(--color-outline-variant);
 
+  --font-display: "Instrument Serif", Georgia, serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "Spline Sans Mono", ui-monospace, monospace;
@@ -113,5 +126,17 @@
     color: var(--color-on-surface);
     font-family: var(--font-sans);
     transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
   }
 }
