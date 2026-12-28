@@ -133,6 +133,8 @@ export function createContainer(
     });
   const authRepository =
     overrides.authRepository ?? new PrismaAuthRepository(prisma);
+  const emailService =
+    overrides.emailService ?? new ConsoleEmailService(logger);
   const authService =
     overrides.authService ??
     new AuthService(
@@ -141,6 +143,8 @@ export function createContainer(
       tokenService,
       logger,
       oauthProviderRegistry,
+      emailService,
+      config.appBaseUrl,
     );
 
   return {
@@ -151,7 +155,7 @@ export function createContainer(
     fileStorage:
       overrides.fileStorage ??
       new LocalPrivateFileStorage(config.storage.privateUploadDir),
-    emailService: overrides.emailService ?? new ConsoleEmailService(logger),
+    emailService,
     taskQueue: overrides.taskQueue ?? new DatabaseTaskQueue(prisma),
     passwordHasher,
     jobSearchProvider:

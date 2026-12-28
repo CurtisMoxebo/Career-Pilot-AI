@@ -22,6 +22,14 @@ export interface RefreshTokenRecord {
   readonly revokedAt: Date | null;
 }
 
+export interface PasswordResetTokenRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly tokenHash: string;
+  readonly expiresAt: Date;
+  readonly usedAt: Date | null;
+}
+
 export interface IAuthRepository {
   findUserByEmail(email: string): Promise<AuthUserRecord | null>;
   findUserById(userId: string): Promise<AuthUserRecord | null>;
@@ -56,6 +64,16 @@ export interface IAuthRepository {
     readonly provider: OAuthProviderName;
     readonly providerAccountId: string;
   }): Promise<AuthUserRecord>;
+  createPasswordResetToken(input: {
+    readonly userId: string;
+    readonly tokenHash: string;
+    readonly expiresAt: Date;
+  }): Promise<void>;
+  findPasswordResetTokenByHash(
+    tokenHash: string,
+  ): Promise<PasswordResetTokenRecord | null>;
+  markPasswordResetTokenUsed(id: string): Promise<void>;
+  updateUserPasswordHash(userId: string, passwordHash: string): Promise<void>;
 }
 
 const USER_SELECT = {
@@ -237,5 +255,51 @@ export class PrismaAuthRepository implements IAuthRepository {
       select: USER_SELECT,
     });
     return mapUser(row)!;
+  }
+
+  async createPasswordResetToken(input: {
+    readonly userId: string;
+    readonly tokenHash: string;
+    readonly expiresAt: Date;
+  }): Promise<void> {
+    await this.prisma.passwordResetToken.create({
+      data: {
+        userId: input.userId,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+      },
+    });
+  }
+
+  async findPasswordResetTokenByHash(
+    tokenHash: string,
+  ): Promise<PasswordResetTokenRecord | null> {
+    return this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        userId: true,
+        tokenHash: true,
+        expiresAt: true,
+        usedAt: true,
+      },
+    });
+  }
+
+  async markPasswordResetTokenUsed(id: string): Promise<void> {
+    await this.prisma.passwordResetToken.update({
+      where: { id },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  async updateUserPasswordHash(
+    userId: string,
+    passwordHash: string,
+  ): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
   }
 }
