@@ -7,6 +7,7 @@ import {
 import { createRequestContextMiddleware } from './middleware/request-context.middleware.js';
 import { createAccountRouter } from './modules/account/account.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createDocsRouter } from './modules/docs/docs.routes.js';
 
 export function createApp(container: AppContainer): Express {
   const app = express();
@@ -63,6 +64,13 @@ export function createApp(container: AppContainer): Express {
       isProduction: container.config.nodeEnv === 'production',
     }),
   );
+
+  if (container.config.docs.enabled) {
+    app.use(
+      '/api/docs',
+      createDocsRouter({ apiBaseUrl: container.config.apiBaseUrl }),
+    );
+  }
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(container.logger));
