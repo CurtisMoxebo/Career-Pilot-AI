@@ -18,7 +18,7 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-lg border border-outline-variant bg-surface-lowest p-5 text-on-surface transition-colors duration-150 ${interactive ? 'cursor-pointer hover:border-primary' : ''} ${className}`.trim()}
+      className={`rounded-lg border border-outline-variant bg-surface-field p-5 text-on-surface transition-colors duration-150 ${interactive ? 'cursor-pointer hover:border-primary' : ''} ${className}`.trim()}
       {...rest}
     >
       {title || subtitle || action ? (

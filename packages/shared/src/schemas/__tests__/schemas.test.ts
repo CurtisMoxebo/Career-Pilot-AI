@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   careerPreferenceSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
   forgotPasswordSchema,
   loginSchema,
   paginationQuerySchema,
+  privacySettingsSchema,
   registerSchema,
   resetPasswordSchema,
   uiPreferencesSchema,
@@ -81,5 +84,32 @@ describe('shared Zod schemas', () => {
       proficiencyLevel: 'expert',
     });
     expect(skill.proficiencyLevel).toBe('expert');
+  });
+
+  it('validates account password change, Law 25 privacy toggle, and account deletion confirmation', () => {
+    expect(
+      changePasswordSchema.parse({
+        currentPassword: 'OldPassword123!',
+        newPassword: 'BrandNewPassword123!',
+      }).newPassword,
+    ).toBe('BrandNewPassword123!');
+    expect(() =>
+      changePasswordSchema.parse({
+        currentPassword: 'OldPassword123!',
+        newPassword: 'short',
+      }),
+    ).toThrow();
+
+    expect(
+      privacySettingsSchema.parse({ piiRedactionEnabled: true })
+        .piiRedactionEnabled,
+    ).toBe(true);
+
+    expect(
+      deleteAccountSchema.parse({ confirmation: 'DELETE' }).confirmation,
+    ).toBe('DELETE');
+    expect(() =>
+      deleteAccountSchema.parse({ confirmation: 'delete' }),
+    ).toThrow();
   });
 });
