@@ -1,10 +1,12 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   ERROR_CODES,
+  forgotPasswordSchema,
   loginSchema,
   OAUTH_PROVIDERS,
   RATE_LIMIT_DEFAULTS,
   registerSchema,
+  resetPasswordSchema,
   type OAuthProviderName,
 } from '@careerpilot/shared';
 import { Router, type Request, type Response } from 'express';
@@ -151,6 +153,35 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
       next(error);
     }
   });
+
+  router.post(
+    '/forgot-password',
+    authRateLimiter,
+    async (req: Request, res: Response, next) => {
+      try {
+        const dto = forgotPasswordSchema.parse(req.body);
+        await options.authService.requestPasswordReset(dto, req.locale);
+        res.status(200).json({ data: { accepted: true } });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/reset-password',
+    authRateLimiter,
+    async (req: Request, res: Response, next) => {
+      try {
+        const dto = resetPasswordSchema.parse(req.body);
+        await options.authService.resetPassword(dto);
+        clearRefreshCookie(res);
+        res.status(200).json({ data: { reset: true } });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   router.get('/me', requireAuth, async (req: Request, res: Response, next) => {
     try {
