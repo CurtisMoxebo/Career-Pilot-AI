@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    name: Lint, Typecheck, Coverage, MariaDB Integration & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mariadb-test:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: careerpilot_test_root
+          MARIADB_DATABASE: careerpilot_test
+          MARIADB_USER: careerpilot
+          MARIADB_PASSWORD: careerpilot
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared contracts workspace
+        run: npm run build --workspace=@careerpilot/shared
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: Lint monorepo
+        run: npm run lint
+
+      - name: Typecheck monorepo
+        run: npm run typecheck
+
+      - name: Run unit, contract & component tests with V8 coverage thresholds
+        run: npm run test:coverage
+
+      - name: Publish V8 coverage summary to GitHub Actions Job Summary
+        if: always()
+        run: node scripts/write-coverage-summary.mjs
+
+      - name: Upload V8 coverage LCOV & JSON reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            packages/shared/coverage/lcov.info
+            packages/shared/coverage/coverage-summary.json
+            apps/api/coverage/lcov.info
+            apps/api/coverage/coverage-summary.json
+            apps/web/coverage/lcov.info
+            apps/web/coverage/coverage-summary.json
+
+      - name: Run isolated Test-MariaDB integration suite
+        env:
+          TEST_DATABASE_URL: mysql://careerpilot:careerpilot@127.0.0.1:3306/careerpilot_test
+        run: npm run test:integration
+
+      - name: Production build (shared, api, web)
+        run: npm run build
+
+      - name: Stage release bundle for Windows Server 2022 CD
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          mkdir -p release-bundle/web release-bundle/iis release-bundle/scripts
+          mkdir -p release-bundle/api/apps/api release-bundle/api/apps/web release-bundle/api/packages/shared
+
+          cp -R apps/web/dist/. release-bundle/web/
+          cp infra/windows-server/iis/web.config release-bundle/iis/web.config
+          cp infra/windows-server/scripts/deploy-windows-server.ps1 release-bundle/scripts/deploy-windows-server.ps1
+
+          cp package.json package-lock.json release-bundle/api/
+          cp packages/shared/package.json release-bundle/api/packages/shared/
+          cp -R packages/shared/dist release-bundle/api/packages/shared/dist
+          cp apps/api/package.json release-bundle/api/apps/api/
+          cp -R apps/api/dist release-bundle/api/apps/api/dist
+          cp -R apps/api/prisma release-bundle/api/apps/api/prisma
+          cp apps/web/package.json release-bundle/api/apps/web/
+
+      - name: Upload verified release bundle
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@v4
+        with:
+          name: careerpilot-release
+          path: release-bundle
+          retention-days: 7

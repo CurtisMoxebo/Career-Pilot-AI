@@ -1,0 +1,83 @@
+name: CD Windows Server 2022
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-windows-server-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    name: Deploy to Windows Server 2022 + IIS
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       vars.ENABLE_WINDOWS_CD == 'true')
+    runs-on: [self-hosted, windows-home-server]
+    environment: production
+    timeout-minutes: 15
+
+    steps:
+      - name: Clean previous staging directory
+        shell: powershell
+        run: |
+          if (Test-Path -LiteralPath 'release-bundle') {
+            Remove-Item -LiteralPath 'release-bundle' -Recurse -Force
+          }
+
+      - name: Download verified release artifact from CI run
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: careerpilot-release
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: release-bundle
+
+      - name: Checkout main for manual dispatch deploy
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Build and stage release bundle for manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        shell: powershell
+        run: |
+          & npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & npm.cmd run db:generate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          New-Item -ItemType Directory -Force -Path 'release-bundle\web','release-bundle\iis','release-bundle\scripts','release-bundle\api\apps\api','release-bundle\api\apps\web','release-bundle\api\packages\shared' | Out-Null
+          Copy-Item -Path 'apps\web\dist\*' -Destination 'release-bundle\web' -Recurse -Force
+          Copy-Item -Path 'infra\windows-server\iis\web.config' -Destination 'release-bundle\iis\web.config' -Force
+          Copy-Item -Path 'infra\windows-server\scripts\deploy-windows-server.ps1' -Destination 'release-bundle\scripts\deploy-windows-server.ps1' -Force
+          Copy-Item -Path 'package.json','package-lock.json' -Destination 'release-bundle\api' -Force
+          Copy-Item -Path 'packages\shared\package.json' -Destination 'release-bundle\api\packages\shared' -Force
+          Copy-Item -Path 'packages\shared\dist' -Destination 'release-bundle\api\packages\shared\dist' -Recurse -Force
+          Copy-Item -Path 'apps\api\package.json' -Destination 'release-bundle\api\apps\api' -Force
+          Copy-Item -Path 'apps\api\dist' -Destination 'release-bundle\api\apps\api\dist' -Recurse -Force
+          Copy-Item -Path 'apps\api\prisma' -Destination 'release-bundle\api\apps\api\prisma' -Recurse -Force
+          Copy-Item -Path 'apps\web\package.json' -Destination 'release-bundle\api\apps\web' -Force
+
+      - name: Run Windows Server 2022 + IIS deployment script
+        shell: powershell
+        run: |
+          & '.\release-bundle\scripts\deploy-windows-server.ps1' `
+            -ReleaseDir '.\release-bundle' `
+            -DeployRoot 'C:\CareerPilotAI' `
+            -ServiceName 'CareerPilotAI-API' `
+            -HealthUrl 'http://127.0.0.1:4000/api/health'
