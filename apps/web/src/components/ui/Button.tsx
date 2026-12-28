@@ -5,11 +5,11 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary-container text-on-primary hover:opacity-90 border border-transparent',
+    'bg-primary text-on-primary hover:opacity-90 border border-transparent',
   secondary:
     'bg-secondary-container text-on-secondary-container hover:opacity-90 border border-transparent',
   outline:
-    'bg-surface-lowest text-on-surface border border-outline-variant hover:bg-surface-low',
+    'bg-surface-field text-on-surface border border-outline-variant hover:bg-surface-low',
   ghost:
     'bg-transparent text-on-surface-variant hover:bg-surface-low border border-transparent',
   danger:
@@ -45,7 +45,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-[6px] font-semibold transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
       {...rest}
     >
       {icon ? <span aria-hidden="true">{icon}</span> : null}

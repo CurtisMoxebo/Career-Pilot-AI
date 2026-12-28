@@ -1,90 +1,89 @@
 import type { ReactNode } from 'react';
-import { HeaderControls } from '../layout/HeaderControls.js';
 import { useI18n } from '../../providers/i18n-provider.js';
+import { HeaderControls } from '../layout/HeaderControls.js';
 
 export interface AuthSplitLayoutProps {
   readonly title: string;
-  readonly subtitle: string;
-  readonly headerSlot?: ReactNode;
+  readonly subtitle?: string;
   readonly children: ReactNode;
 }
 
 export function AuthSplitLayout({
   title,
   subtitle,
-  headerSlot,
   children,
 }: AuthSplitLayoutProps) {
   const { t } = useI18n();
 
   return (
-    <div className="grid min-h-screen bg-surface text-on-surface lg:grid-cols-2">
-      {/* Desktop brand panel */}
-      <aside className="hidden flex-col justify-between border-r border-outline-variant bg-surface-low p-10 lg:flex">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-container font-mono text-base font-bold text-on-primary">
-            CP
-          </div>
-          <span className="text-lg font-bold tracking-tight text-on-surface">
+    <div className="grid min-h-screen grid-cols-1 bg-surface text-on-surface lg:grid-cols-12">
+      {/* Left Full-Bleed Editorial Artwork Column (Desktop) */}
+      <section className="relative hidden items-center justify-center overflow-hidden border-r border-outline-variant bg-surface-low p-8 lg:col-span-6 lg:flex">
+        <img
+          src="/images/auth-hero.png"
+          alt="CareerPilot AI Editorial Workspace"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-black/35" />
+        <div className="relative z-10 flex max-w-lg flex-col items-center gap-2 text-center">
+          <h1 className="font-display text-[44px] leading-[48px] tracking-[-0.5px] text-white text-balance">
             {t('app.name')}
-          </span>
-        </div>
-
-        <div className="max-w-md space-y-6">
-          <h1 className="text-3xl font-bold tracking-tight text-on-surface">
-            {t('auth.brandHeadline')}
           </h1>
-          <ul className="space-y-3 text-sm text-on-surface-variant">
-            <li className="flex items-start gap-2.5">
-              <span aria-hidden="true" className="mt-0.5 text-primary">
-                ✓
-              </span>
-              <span>{t('auth.brandPoint1')}</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span aria-hidden="true" className="mt-0.5 text-primary">
-                ✓
-              </span>
-              <span>{t('auth.brandPoint2')}</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span aria-hidden="true" className="mt-0.5 text-primary">
-                ✓
-              </span>
-              <span>{t('auth.brandPoint3')}</span>
-            </li>
-          </ul>
+          <p className="text-base leading-6 text-white/90 text-pretty">
+            {t('app.tagline')}
+          </p>
         </div>
+      </section>
 
-        <p className="text-xs text-on-surface-variant">{t('app.tagline')}</p>
-      </aside>
-
-      {/* Form panel (desktop right / mobile full) */}
-      <div className="flex flex-col">
-        <header className="flex items-center justify-between border-b border-outline-variant bg-surface-lowest px-4 py-3 lg:justify-end lg:border-b-0 lg:bg-transparent lg:px-8 lg:py-5">
-          <div className="flex items-center gap-2 lg:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary-container font-mono text-xs font-bold text-on-primary">
-              CP
-            </div>
-            <span className="text-sm font-bold text-on-surface">
+      {/* Right Auth Column (Desktop) / Full-Height Single Column (Mobile) */}
+      <div className="relative flex min-h-screen flex-col justify-between p-4 lg:col-span-6 lg:justify-center lg:p-6">
+        {/* Mobile Top Bar */}
+        <header className="flex items-center justify-between lg:hidden">
+          <div className="flex items-center gap-2">
+            <img
+              src="/images/logo.png"
+              alt="CareerPilot AI Logo"
+              className="h-8 w-8 rounded-[6px] border border-outline-variant object-cover"
+            />
+            <span className="text-base font-semibold text-on-surface">
               {t('app.name')}
             </span>
           </div>
           <HeaderControls showNotifications={false} />
         </header>
 
-        <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
-          <section className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-lowest p-6 sm:p-8">
-            {headerSlot ? <div className="mb-6">{headerSlot}</div> : null}
-            <div className="mb-6 space-y-1">
-              <h2 className="text-xl font-bold tracking-tight text-on-surface">
-                {title}
-              </h2>
-              <p className="text-sm text-on-surface-variant">{subtitle}</p>
-            </div>
-            {children}
-          </section>
+        {/* Desktop Floating Top-Right Controls */}
+        <div className="absolute top-6 right-6 hidden items-center gap-2 lg:flex">
+          <HeaderControls showNotifications={false} />
+        </div>
+
+        {/* Centered Auth Form Stack */}
+        <main className="mx-auto my-auto flex w-full max-w-md flex-col gap-6 py-4 lg:py-0">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <img
+              src="/images/logo.png"
+              alt="CareerPilot AI Logo"
+              className="h-14 w-14 rounded-[8px] border border-outline-variant object-cover"
+            />
+            <h2 className="font-display text-[32px] leading-[38px] tracking-[-0.25px] text-on-surface">
+              {title}
+            </h2>
+            {subtitle ? (
+              <p className="text-sm leading-5 text-on-surface-variant text-pretty">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
+
+          {children}
         </main>
+
+        {/* Mobile Bottom Compliance Footer */}
+        <footer className="text-center lg:hidden">
+          <span className="text-xs text-on-surface-variant">
+            {t('auth.law25Footer')}
+          </span>
+        </footer>
       </div>
     </div>
   );

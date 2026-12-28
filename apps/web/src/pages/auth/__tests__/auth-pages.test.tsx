@@ -15,8 +15,8 @@ import { PasswordResetPage } from '../PasswordResetPage.js';
 
 const MOCK_USER: AuthUser = {
   id: 'usr_1',
-  email: 'alex@example.com',
-  fullName: 'Alex Rivera',
+  email: 'elena.rostova@example.org',
+  fullName: 'Elena Rostova',
   preferredLocale: 'en',
   preferredTheme: 'light',
   piiRedactionEnabled: true,
@@ -67,27 +67,32 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
     window.localStorage.clear();
   });
 
-  it('signs in on /login, displays OAuth links, and switches tabs to /register with Law 25 consent check', async () => {
-    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input).endsWith('/api/auth/login')) {
-        return makeJsonResponse({
-          data: { accessToken: 'tok_login', user: MOCK_USER },
-        });
-      }
-      return makeJsonResponse({
+  it('renders mockup hero & logo images, toggles password visibility, shows Google/GitHub OAuth links, and requires Law 25 consent on /register', async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeJsonResponse({
         data: { accessToken: 'tok_reg', user: MOCK_USER },
-      });
-    }) as unknown as typeof fetch;
+      }),
+    ) as unknown as typeof fetch;
 
     renderAuthRoutes('/login', fetchImpl);
 
+    // Mockup hero image and logo images are rendered
+    expect(
+      screen.getByAltText('CareerPilot AI Editorial Workspace').getAttribute('src'),
+    ).toBe('/images/auth-hero.png');
+    expect(
+      screen.getAllByAltText('CareerPilot AI Logo')[0]?.getAttribute('src'),
+    ).toBe('/images/logo.png');
+
+    // Password visibility eye toggle switches input type
+    const passwordInput = screen.getByLabelText('Password') as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(passwordInput.type).toBe('text');
+
     // OAuth links point to pluggable backend endpoints
-    const googleLink = screen.getByRole('link', {
-      name: /Continue with Google/i,
-    });
-    const githubLink = screen.getByRole('link', {
-      name: /Continue with GitHub/i,
-    });
+    const googleLink = screen.getByRole('link', { name: 'Google' });
+    const githubLink = screen.getByRole('link', { name: 'GitHub' });
     expect(googleLink.getAttribute('href')).toBe(
       'http://localhost:4000/api/auth/oauth/google',
     );
@@ -100,10 +105,10 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
     expect(screen.getByText('Create your account')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Full name'), {
-      target: { value: 'Alex Rivera' },
+      target: { value: 'Elena Rostova' },
     });
     fireEvent.change(screen.getByLabelText('Email address'), {
-      target: { value: 'alex@example.com' },
+      target: { value: 'elena.rostova@example.org' },
     });
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'StrongPassword123!' },
@@ -111,9 +116,7 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
 
     // Submitting without Law 25 consent shows validation error
     fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
-    expect(screen.getByRole('alert').textContent).toContain(
-      'accept the privacy notice',
-    );
+    expect(screen.getByRole('alert').textContent).toContain('Law 25');
 
     // Accept consent and submit
     fireEvent.click(screen.getByRole('checkbox'));
@@ -124,15 +127,15 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
     });
   });
 
-  it('requests a password reset link on /forgot-password and sets a new password on /reset-password', async () => {
+  it('requests a password reset link on /forgot-password and sets a new password with live strength meter on /reset-password', async () => {
     const fetchImpl = vi.fn(async () =>
       makeJsonResponse({ data: { accepted: true, reset: true } }),
     ) as unknown as typeof fetch;
 
     renderAuthRoutes('/forgot-password', fetchImpl);
 
-    fireEvent.change(screen.getByLabelText('Email address'), {
-      target: { value: 'alex@example.com' },
+    fireEvent.change(screen.getByLabelText('Account email'), {
+      target: { value: 'elena.rostova@example.org' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
 
@@ -146,12 +149,18 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
     cleanup();
     renderAuthRoutes('/reset-password?token=reset_tok_abc', fetchImpl);
 
-    const tokenInput = screen.getByLabelText('Reset token') as HTMLInputElement;
+    const tokenInput = screen.getByLabelText(
+      'Recovery token',
+    ) as HTMLInputElement;
     expect(tokenInput.value).toBe('reset_tok_abc');
 
     fireEvent.change(screen.getByLabelText('New password'), {
       target: { value: 'BrandNewPassword123!' },
     });
+    expect(screen.getByTestId('password-strength-label').textContent).toBe(
+      'Strong',
+    );
+
     fireEvent.change(screen.getByLabelText('Confirm new password'), {
       target: { value: 'MismatchPassword123!' },
     });
