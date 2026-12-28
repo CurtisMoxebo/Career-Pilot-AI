@@ -30,6 +30,11 @@ import {
   ResumeParserRegistry,
 } from '../integrations/registries/index.js';
 import {
+  PrismaAccountRepository,
+  type IAccountRepository,
+} from '../modules/account/account.repository.js';
+import { AccountService } from '../modules/account/account.service.js';
+import {
   PrismaAuthRepository,
   type IAuthRepository,
 } from '../modules/auth/auth.repository.js';
@@ -52,6 +57,8 @@ export interface AppContainer {
   readonly tokenService: TokenService;
   readonly authRepository: IAuthRepository;
   readonly authService: AuthService;
+  readonly accountRepository: IAccountRepository;
+  readonly accountService: AccountService;
 }
 
 export type ContainerOverrides = Partial<Omit<AppContainer, 'config'>>;
@@ -147,14 +154,21 @@ export function createContainer(
       config.appBaseUrl,
     );
 
+  const fileStorage =
+    overrides.fileStorage ??
+    new LocalPrivateFileStorage(config.storage.privateUploadDir);
+  const accountRepository =
+    overrides.accountRepository ?? new PrismaAccountRepository(prisma);
+  const accountService =
+    overrides.accountService ??
+    new AccountService(accountRepository, passwordHasher, fileStorage, logger);
+
   return {
     config,
     prisma,
     logger,
     aiProvider: overrides.aiProvider ?? resolveAIProvider(config),
-    fileStorage:
-      overrides.fileStorage ??
-      new LocalPrivateFileStorage(config.storage.privateUploadDir),
+    fileStorage,
     emailService,
     taskQueue: overrides.taskQueue ?? new DatabaseTaskQueue(prisma),
     passwordHasher,
@@ -166,5 +180,7 @@ export function createContainer(
     tokenService,
     authRepository,
     authService,
+    accountRepository,
+    accountService,
   };
 }
