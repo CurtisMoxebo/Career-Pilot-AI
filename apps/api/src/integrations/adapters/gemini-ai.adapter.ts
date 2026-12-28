@@ -61,15 +61,15 @@ export class GeminiAIProvider implements IAIProvider {
         });
 
         if (!response.ok) {
-          if (
-            (response.status === 429 || response.status >= 500) &&
-            attempt < this.options.maxRetries
-          ) {
+          const isRetryable = response.status === 429 || response.status >= 500;
+          if (isRetryable && attempt < this.options.maxRetries) {
             continue;
           }
-          throw new Error(
+          const httpError = new Error(
             `${ERROR_CODES.AI_PROVIDER_UNAVAILABLE}: Gemini HTTP ${response.status}`,
           );
+          httpError.name = isRetryable ? 'RetryableAIError' : 'NonRetryableAIError';
+          throw httpError;
         }
 
         const payload = (await response.json()) as {
@@ -79,18 +79,24 @@ export class GeminiAIProvider implements IAIProvider {
         };
         const text = payload.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) {
-          throw new Error(
+          const emptyError = new Error(
             `${ERROR_CODES.AI_INVALID_RESPONSE}: Empty Gemini response`,
           );
+          emptyError.name = 'NonRetryableAIError';
+          throw emptyError;
         }
         return text;
       } catch (error) {
-        if ((error as Error).name === 'AbortError') {
+        const err = error as Error;
+        if (err.name === 'NonRetryableAIError') {
+          throw err;
+        }
+        if (err.name === 'AbortError') {
           lastError = new Error(
             `${ERROR_CODES.AI_PROVIDER_TIMEOUT}: Gemini request timed out`,
           );
         } else {
-          lastError = error as Error;
+          lastError = err;
         }
         if (attempt >= this.options.maxRetries) {
           throw lastError;
