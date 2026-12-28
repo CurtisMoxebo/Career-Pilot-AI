@@ -69,6 +69,12 @@ function createOAuthTestRepo() {
       oauthLinks.set(`${input.provider}:${input.providerAccountId}`, user.id);
       return user;
     },
+    async createPasswordResetToken() {},
+    async findPasswordResetTokenByHash() {
+      return null;
+    },
+    async markPasswordResetTokenUsed() {},
+    async updateUserPasswordHash() {},
   };
 
   return { repo, oauthLinks };

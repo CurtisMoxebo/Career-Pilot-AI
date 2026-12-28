@@ -1,12 +1,20 @@
+import { randomBytes } from 'node:crypto';
 import {
+  AUTH_LIMITS,
   ERROR_CODES,
+  type ForgotPasswordDto,
   type Locale,
   type LoginDto,
   type OAuthProviderName,
   type RegisterDto,
+  type ResetPasswordDto,
   type ThemeMode,
 } from '@careerpilot/shared';
-import type { ILogger, IPasswordHasher } from '../../integrations/interfaces/index.js';
+import type {
+  IEmailService,
+  ILogger,
+  IPasswordHasher,
+} from '../../integrations/interfaces/index.js';
 import type { OAuthProviderRegistry } from '../../integrations/registries/index.js';
 import { AppError } from '../../middleware/app-error.js';
 import type { AuthUserRecord, IAuthRepository } from './auth.repository.js';
@@ -45,6 +53,8 @@ export class AuthService {
     private readonly tokenService: TokenService,
     private readonly logger: ILogger,
     private readonly oauthRegistry?: OAuthProviderRegistry,
+    private readonly emailService?: IEmailService,
+    private readonly appBaseUrl = 'http://localhost:5173',
   ) {}
 
   private async issueSession(user: AuthUserRecord): Promise<AuthSessionResult> {
@@ -250,5 +260,66 @@ export class AuthService {
     }
 
     return this.issueSession(user);
+  }
+
+  async requestPasswordReset(
+    dto: ForgotPasswordDto,
+    locale: Locale,
+  ): Promise<{ readonly accepted: true }> {
+    const user = await this.authRepo.findUserByEmail(dto.email);
+    if (!user || user.accountStatus !== 'active') {
+      return { accepted: true };
+    }
+
+    const rawToken = randomBytes(32).toString('base64url');
+    const tokenHash = this.tokenService.hashRefreshToken(rawToken);
+    const ttlMinutes = AUTH_LIMITS.PASSWORD_RESET_TOKEN_TTL_MINUTES;
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+
+    await this.authRepo.createPasswordResetToken({
+      userId: user.id,
+      tokenHash,
+      expiresAt,
+    });
+
+    const resetUrl = `${this.appBaseUrl.replace(/\/+$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    await this.emailService?.sendTemplate({
+      to: user.email,
+      templateKey: 'password_reset',
+      locale: user.preferredLocale ?? locale,
+      variables: {
+        resetUrl,
+        expiresInMinutes: String(ttlMinutes),
+      },
+    });
+
+    this.logger.info('Password reset link dispatched', { userId: user.id });
+    return { accepted: true };
+  }
+
+  async resetPassword(dto: ResetPasswordDto): Promise<{ readonly reset: true }> {
+    const tokenHash = this.tokenService.hashRefreshToken(dto.token);
+    const record = await this.authRepo.findPasswordResetTokenByHash(tokenHash);
+
+    if (
+      !record ||
+      record.usedAt !== null ||
+      record.expiresAt.getTime() <= Date.now()
+    ) {
+      throw AppError.badRequest(
+        ERROR_CODES.AUTH_RESET_TOKEN_INVALID,
+        'Password reset token is invalid or expired',
+      );
+    }
+
+    const newHash = await this.passwordHasher.hash(dto.newPassword);
+    await this.authRepo.updateUserPasswordHash(record.userId, newHash);
+    await this.authRepo.markPasswordResetTokenUsed(record.id);
+    await this.authRepo.revokeAllUserRefreshTokens(record.userId);
+
+    this.logger.info('Password reset completed and active sessions revoked', {
+      userId: record.userId,
+    });
+    return { reset: true };
   }
 }

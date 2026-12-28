@@ -96,6 +96,12 @@ function createMemoryAuthRepo(): IAuthRepository {
       users.set(user.id, user);
       return user;
     },
+    async createPasswordResetToken() {},
+    async findPasswordResetTokenByHash() {
+      return null;
+    },
+    async markPasswordResetTokenUsed() {},
+    async updateUserPasswordHash() {},
   };
 }
 
