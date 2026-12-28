@@ -9,7 +9,7 @@ services:
       MARIADB_USER: ${MARIADB_USER:-careerpilot}
       MARIADB_PASSWORD: ${MARIADB_PASSWORD:-careerpilot}
     ports:
-      - "${MARIADB_DEV_PORT:-3306}:3306"
+      - "${MARIADB_DEV_PORT:-3309}:3306"
     volumes:
       - mariadb_dev_data:/var/lib/mysql
     healthcheck:
@@ -36,6 +36,42 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: careerpilot-api
+    restart: unless-stopped
+    env_file:
+      - ./apps/api/.env
+    environment:
+      DATABASE_URL: mysql://${MARIADB_USER:-careerpilot}:${MARIADB_PASSWORD:-careerpilot}@mariadb:3306/${MARIADB_DATABASE:-careerpilot_dev}
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - ./packages/shared/src:/app/packages/shared/src
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: careerpilot-web
+    restart: unless-stopped
+    environment:
+      VITE_API_PROXY_TARGET: http://api:4000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./apps/web/public:/app/apps/web/public
 
 volumes:
   mariadb_dev_data:

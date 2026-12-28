@@ -11,6 +11,7 @@ export interface TabsProps<T extends string = string> {
   readonly value: T;
   readonly onChange: (value: T) => void;
   readonly ariaLabel: string;
+  readonly fullWidth?: boolean;
 }
 
 export function Tabs<T extends string = string>({
@@ -18,12 +19,17 @@ export function Tabs<T extends string = string>({
   value,
   onChange,
   ariaLabel,
+  fullWidth = false,
 }: TabsProps<T>) {
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex rounded-md border border-outline-variant bg-surface-low p-1"
+      className={
+        fullWidth
+          ? 'grid w-full grid-cols-2 gap-1 rounded-[8px] border border-outline-variant bg-surface-tab-track p-1'
+          : 'inline-flex gap-1 rounded-[8px] border border-outline-variant bg-surface-tab-track p-1'
+      }
     >
       {items.map((item) => {
         const isActive = item.value === value;
@@ -34,9 +40,9 @@ export function Tabs<T extends string = string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(item.value)}
-            className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary ${
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-sm font-semibold transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-primary ${
               isActive
-                ? 'bg-surface-lowest text-on-surface'
+                ? 'bg-surface-tab-active text-on-surface'
                 : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >

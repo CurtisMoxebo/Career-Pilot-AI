@@ -20,12 +20,36 @@ interface NavItemConfig {
 }
 
 const PRIMARY_NAV_ITEMS: readonly NavItemConfig[] = [
-  { id: 'dashboard', labelKey: 'nav.dashboard', shortLabelKey: 'nav.home', icon: '⊞' },
-  { id: 'jobs', labelKey: 'nav.jobs', shortLabelKey: 'nav.jobsShort', icon: '💼' },
-  { id: 'resumes', labelKey: 'nav.resumes', icon: '📄' },
-  { id: 'applications', labelKey: 'nav.applications', shortLabelKey: 'nav.pipelineShort', icon: '📋' },
-  { id: 'interview-prep', labelKey: 'nav.interviewPrep', icon: '🎙️' },
-  { id: 'career-coach', labelKey: 'nav.careerCoach', shortLabelKey: 'nav.coachShort', icon: '✦' },
+  {
+    id: 'dashboard',
+    labelKey: 'nav.dashboard',
+    shortLabelKey: 'nav.home',
+    icon: 'grid_view',
+  },
+  {
+    id: 'jobs',
+    labelKey: 'nav.jobs',
+    shortLabelKey: 'nav.jobsShort',
+    icon: 'work_outline',
+  },
+  { id: 'resumes', labelKey: 'nav.resumes', icon: 'description' },
+  {
+    id: 'applications',
+    labelKey: 'nav.applications',
+    shortLabelKey: 'nav.pipelineShort',
+    icon: 'view_kanban',
+  },
+  {
+    id: 'interview-prep',
+    labelKey: 'nav.interviewPrep',
+    icon: 'record_voice_over',
+  },
+  {
+    id: 'career-coach',
+    labelKey: 'nav.careerCoach',
+    shortLabelKey: 'nav.coachShort',
+    icon: 'auto_awesome',
+  },
 ];
 
 const MOBILE_PRIMARY_TABS: readonly NavRouteId[] = [
@@ -36,9 +60,13 @@ const MOBILE_PRIMARY_TABS: readonly NavRouteId[] = [
 ];
 
 const MOBILE_MORE_ITEMS: readonly NavItemConfig[] = [
-  { id: 'resumes', labelKey: 'nav.resumes', icon: '📄' },
-  { id: 'interview-prep', labelKey: 'nav.interviewPrep', icon: '🎙️' },
-  { id: 'profile', labelKey: 'nav.profileSettings', icon: '⚙️' },
+  { id: 'resumes', labelKey: 'nav.resumes', icon: 'description' },
+  {
+    id: 'interview-prep',
+    labelKey: 'nav.interviewPrep',
+    icon: 'record_voice_over',
+  },
+  { id: 'profile', labelKey: 'nav.profileSettings', icon: 'settings' },
 ];
 
 export interface AppShellProps {
@@ -77,9 +105,11 @@ export function AppShell({
       >
         <div>
           <div className="mb-6 flex items-center gap-2.5 px-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary-container font-serif text-lg text-on-primary">
-              C
-            </span>
+            <img
+              src="/images/logo.png"
+              alt={t('app.name')}
+              className="h-8 w-8 rounded-[6px] border border-outline-variant object-cover"
+            />
             <div>
               <p className="text-sm font-semibold text-on-surface">
                 {t('app.name')}
@@ -99,13 +129,18 @@ export function AppShell({
                   type="button"
                   onClick={() => handleSelectRoute(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-sm font-medium transition-colors duration-120 ${
                     isActive
-                      ? 'bg-primary-container text-on-primary'
+                      ? 'bg-primary-container text-on-primary-container'
                       : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                   }`}
                 >
-                  <span aria-hidden="true">{item.icon}</span>
+                  <span
+                    className="material-symbols-outlined text-[18px]"
+                    aria-hidden="true"
+                  >
+                    {item.icon}
+                  </span>
                   <span>{t(item.labelKey)}</span>
                 </button>
               );
@@ -118,13 +153,18 @@ export function AppShell({
             type="button"
             onClick={() => handleSelectRoute('profile')}
             aria-current={activeRoute === 'profile' ? 'page' : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${
+            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-sm font-medium transition-colors duration-120 ${
               activeRoute === 'profile'
-                ? 'bg-primary-container text-on-primary'
+                ? 'bg-primary-container text-on-primary-container'
                 : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
             }`}
           >
-            <span aria-hidden="true">⚙️</span>
+            <span
+              className="material-symbols-outlined text-[18px]"
+              aria-hidden="true"
+            >
+              settings
+            </span>
             <span>{t('nav.profileSettings')}</span>
           </button>
         </div>
@@ -135,7 +175,7 @@ export function AppShell({
         {/* Top Header */}
         <header className="flex items-center justify-between gap-4 border-b border-outline-variant bg-surface px-4 py-4 md:px-8">
           <div className="min-w-0">
-            <h1 className="truncate font-serif text-3xl text-on-surface md:text-4xl">
+            <h1 className="truncate font-display text-3xl text-on-surface md:text-4xl">
               {title}
             </h1>
             {subtitle ? (
@@ -146,7 +186,9 @@ export function AppShell({
           </div>
           <div className="flex items-center gap-2">
             <HeaderControls unreadNotifications={unreadNotifications} />
-            {headerAction ? <div className="hidden sm:block">{headerAction}</div> : null}
+            {headerAction ? (
+              <div className="hidden sm:block">{headerAction}</div>
+            ) : null}
           </div>
         </header>
 
@@ -162,7 +204,7 @@ export function AppShell({
           role="dialog"
           aria-modal="true"
           aria-label={t('nav.more')}
-          className="fixed inset-x-0 bottom-16 z-40 border-t border-outline-variant bg-surface-lowest p-4 shadow-lg md:hidden"
+          className="fixed inset-x-0 bottom-16 z-40 border-t border-outline-variant bg-surface-field p-4 shadow-lg md:hidden"
         >
           <div className="flex flex-col gap-1">
             {MOBILE_MORE_ITEMS.map((item) => (
@@ -170,9 +212,14 @@ export function AppShell({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectRoute(item.id)}
-                className="flex items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium text-on-surface hover:bg-surface-low"
+                className="flex cursor-pointer items-center gap-3 rounded-[6px] px-3 py-2.5 text-left text-sm font-medium text-on-surface hover:bg-surface-low"
               >
-                <span aria-hidden="true">{item.icon}</span>
+                <span
+                  className="material-symbols-outlined text-[18px]"
+                  aria-hidden="true"
+                >
+                  {item.icon}
+                </span>
                 <span>{t(item.labelKey)}</span>
               </button>
             ))}
@@ -183,7 +230,7 @@ export function AppShell({
       {/* Mobile Persistent 5-Tab Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-outline-variant bg-surface-lowest px-2 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-outline-variant bg-surface-field px-2 md:hidden"
       >
         {MOBILE_PRIMARY_TABS.map((routeId) => {
           const item = PRIMARY_NAV_ITEMS.find((i) => i.id === routeId)!;
@@ -194,11 +241,16 @@ export function AppShell({
               type="button"
               onClick={() => handleSelectRoute(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs font-medium ${
+              className={`flex cursor-pointer flex-col items-center gap-0.5 px-2 py-1 text-xs font-medium ${
                 isActive ? 'text-primary' : 'text-on-surface-variant'
               }`}
             >
-              <span aria-hidden="true">{item.icon}</span>
+              <span
+                className="material-symbols-outlined text-[20px]"
+                aria-hidden="true"
+              >
+                {item.icon}
+              </span>
               <span>{t(item.shortLabelKey ?? item.labelKey)}</span>
             </button>
           );
@@ -208,9 +260,14 @@ export function AppShell({
           type="button"
           onClick={() => setMoreOpen((prev) => !prev)}
           aria-expanded={moreOpen}
-          className="flex flex-col items-center gap-0.5 px-2 py-1 text-xs font-medium text-on-surface-variant"
+          className="flex cursor-pointer flex-col items-center gap-0.5 px-2 py-1 text-xs font-medium text-on-surface-variant"
         >
-          <span aria-hidden="true">•••</span>
+          <span
+            className="material-symbols-outlined text-[20px]"
+            aria-hidden="true"
+          >
+            more_horiz
+          </span>
           <span>{t('nav.more')}</span>
         </button>
       </nav>

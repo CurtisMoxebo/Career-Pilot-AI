@@ -11,7 +11,7 @@ describe('AppShell and HeaderControls', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  it('renders desktop rail, switches languages with flags, toggles theme, and opens mobile More drawer', () => {
+  it('renders desktop rail with logo, switches languages via SVG flag dropdown, toggles theme, and opens mobile More drawer', () => {
     const onNavigate = vi.fn();
 
     render(
@@ -32,15 +32,21 @@ describe('AppShell and HeaderControls', () => {
 
     expect(screen.getByRole('heading', { name: 'Career Overview' })).toBeTruthy();
     expect(screen.getByTestId('unread-badge').textContent).toBe('2');
+    expect(screen.getByAltText('CareerPilot AI').getAttribute('src')).toBe(
+      '/images/logo.png',
+    );
 
-    // Switch language to French via flag dropdown
-    fireEvent.change(screen.getByLabelText('Language'), {
-      target: { value: 'fr' },
-    });
-    expect(screen.getByRole('button', { name: /Tableau de bord/i })).toBeTruthy();
+    // Open SVG flag language dropdown and switch to French
+    fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+    fireEvent.click(screen.getByRole('option', { name: /Français/i }));
+    expect(
+      screen.getByRole('button', { name: /Tableau de bord/i }),
+    ).toBeTruthy();
 
     // Toggle theme to dark
-    fireEvent.click(screen.getByRole('button', { name: 'Passer en mode sombre' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Passer en mode sombre' }),
+    );
     expect(document.documentElement.classList.contains('dark')).toBe(true);
 
     // Open mobile More drawer and navigate to Profile & Settings
