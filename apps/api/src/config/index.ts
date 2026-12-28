@@ -51,6 +51,9 @@ export interface AppConfig {
   readonly i18n: {
     readonly defaultLocale: Locale;
   };
+  readonly docs: {
+    readonly enabled: boolean;
+  };
   readonly logging: {
     readonly level: 'debug' | 'info' | 'warn' | 'error';
     readonly format: 'pretty' | 'json';
@@ -139,6 +142,12 @@ export function loadConfig(
     },
     i18n: {
       defaultLocale: env.DEFAULT_LOCALE,
+    },
+    docs: {
+      enabled:
+        env.ENABLE_API_DOCS !== undefined
+          ? env.ENABLE_API_DOCS === 'true'
+          : env.NODE_ENV !== 'production',
     },
     logging: {
       level: env.LOG_LEVEL,

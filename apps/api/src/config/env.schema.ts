@@ -89,6 +89,9 @@ export const envSchema = z
 
     // Localization & Logging
     DEFAULT_LOCALE: z.enum(SUPPORTED_LOCALES).default(DEFAULT_LOCALE),
+    ENABLE_API_DOCS: z
+      .enum(['true', 'false'])
+      .optional(),
     LOG_LEVEL: z
       .enum(['debug', 'info', 'warn', 'error'])
       .default('info'),
