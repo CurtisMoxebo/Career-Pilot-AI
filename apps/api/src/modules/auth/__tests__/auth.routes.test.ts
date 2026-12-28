@@ -76,6 +76,26 @@ function createMemoryAuthRepo(): IAuthRepository {
         }
       }
     },
+    async findUserByOAuthAccount() {
+      return null;
+    },
+    async linkOAuthAccount() {},
+    async createOAuthUserWithProfile(input) {
+      const user: AuthUserRecord = {
+        id: `usr_${u++}`,
+        email: input.email,
+        passwordHash: null,
+        accountStatus: 'active',
+        preferredLocale: null,
+        preferredTheme: 'system',
+        consentVersion: 'oauth-v1.0',
+        consentAcceptedAt: new Date(),
+        piiRedactionEnabled: true,
+        fullName: input.fullName,
+      };
+      users.set(user.id, user);
+      return user;
+    },
   };
 }
 
