@@ -117,4 +117,44 @@ describe('AppError and centralized error handler', () => {
     expect((passedError as AppError).statusCode).toBe(404);
     expect((passedError as AppError).code).toBe(ERROR_CODES.NOT_FOUND);
   });
+
+  it('localizes ZodError, 404, and 500 messages when req.locale is fr', () => {
+    const logger = createMockLogger();
+    const handler = createErrorHandler(logger);
+
+    const parsed = z.object({ email: z.string().email() }).safeParse({ email: 'bad' });
+    expect(parsed.success).toBe(false);
+    const res400 = createMockRes();
+    if (!parsed.success) {
+      handler(parsed.error, { requestId: 'req_fr_400', locale: 'fr' } as Request, res400, vi.fn());
+    }
+    expect(res400.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({
+          code: ERROR_CODES.VALIDATION_ERROR,
+          message: 'Échec de la validation des données de la requête',
+        }),
+      }),
+    );
+
+    const res500 = createMockRes();
+    handler(new Error('boom'), { requestId: 'req_fr_500', locale: 'fr' } as Request, res500, vi.fn());
+    expect(res500.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({
+          code: ERROR_CODES.INTERNAL_SERVER_ERROR,
+          message: 'Une erreur inattendue est survenue',
+        }),
+      }),
+    );
+
+    const next = vi.fn() as unknown as NextFunction;
+    notFoundHandler(
+      { method: 'GET', path: '/api/inexistant', locale: 'fr' } as Request,
+      createMockRes(),
+      next,
+    );
+    const notFoundErr = (next as unknown as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as AppError;
+    expect(notFoundErr.message).toContain('introuvable');
+  });
 });
