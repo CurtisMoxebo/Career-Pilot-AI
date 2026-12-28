@@ -156,13 +156,14 @@ export function PasswordResetPage({ mode }: PasswordResetPageProps) {
         <form
           onSubmit={(e) => void handleForgotSubmit(e)}
           className="flex flex-col gap-4"
+          autoComplete="off"
           noValidate
         >
           <Input
             label={t('auth.forgotEmailLabel')}
             name="email"
             type="email"
-            autoComplete="email"
+            autoComplete="off"
             placeholder={t('auth.emailPlaceholder')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -194,12 +195,14 @@ export function PasswordResetPage({ mode }: PasswordResetPageProps) {
         <form
           onSubmit={(e) => void handleResetSubmit(e)}
           className="flex flex-col gap-4"
+          autoComplete="off"
           noValidate
         >
           <Input
             label={t('auth.resetTokenLabel')}
             name="token"
             type="text"
+            autoComplete="off"
             placeholder={t('auth.resetTokenPlaceholder')}
             value={token}
             onChange={(e) => setToken(e.target.value)}

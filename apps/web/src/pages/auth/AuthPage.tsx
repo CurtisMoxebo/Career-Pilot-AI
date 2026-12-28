@@ -145,6 +145,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       <form
         onSubmit={(e) => void handleSubmit(e)}
         className="flex flex-col gap-4"
+        autoComplete="off"
         noValidate
       >
         {errorMessage ? (
@@ -161,7 +162,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             label={t('auth.fullNameLabel')}
             name="fullName"
             type="text"
-            autoComplete="name"
+            autoComplete="off"
             placeholder={t('auth.fullNamePlaceholder')}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -173,7 +174,7 @@ export function AuthPage({ mode }: AuthPageProps) {
           label={t('auth.emailLabel')}
           name="email"
           type="email"
-          autoComplete="email"
+          autoComplete="off"
           placeholder={t('auth.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -211,7 +212,7 @@ export function AuthPage({ mode }: AuthPageProps) {
           }
           name="password"
           type={showPassword ? 'text' : 'password'}
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          autoComplete="new-password"
           placeholder={t('auth.passwordPlaceholder')}
           hint={mode === 'register' ? t('auth.passwordHint') : undefined}
           value={password}

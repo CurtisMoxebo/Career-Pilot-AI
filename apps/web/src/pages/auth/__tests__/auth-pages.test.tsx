@@ -84,8 +84,14 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
       screen.getAllByAltText('CareerPilot AI Logo')[0]?.getAttribute('src'),
     ).toBe('/images/logo.png');
 
-    // Password visibility eye toggle switches input type
+    // Inputs start empty with autofill disabled on initial load
+    const emailInput = screen.getByLabelText('Email address') as HTMLInputElement;
     const passwordInput = screen.getByLabelText('Password') as HTMLInputElement;
+    expect(emailInput.value).toBe('');
+    expect(passwordInput.value).toBe('');
+    expect(emailInput.form?.getAttribute('autocomplete')).toBe('off');
+
+    // Password visibility eye toggle switches input type
     expect(passwordInput.type).toBe('password');
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
     expect(passwordInput.type).toBe('text');
