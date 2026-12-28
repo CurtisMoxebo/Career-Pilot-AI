@@ -70,7 +70,7 @@ describe('AppRoutes', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Profile & Settings/i }));
     expect(
-      screen.getByRole('heading', { name: 'Profile & Settings' }),
+      screen.getByRole('heading', { name: 'Account, Security & Preferences' }),
     ).toBeTruthy();
   });
 });

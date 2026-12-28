@@ -14,6 +14,7 @@ import { loadClientConfig } from './config/client-config.js';
 import type { TranslationKey } from './i18n/messages.js';
 import { AuthPage } from './pages/auth/AuthPage.js';
 import { PasswordResetPage } from './pages/auth/PasswordResetPage.js';
+import { SettingsPage } from './pages/settings/SettingsPage.js';
 import {
   AuthProvider,
   ProtectedRoute,
@@ -116,10 +117,7 @@ export function AppRoutes({ authProps }: AppRoutesProps) {
                   path="/dashboard"
                   element={<WorkspaceSection titleKey="nav.dashboard" />}
                 />
-                <Route
-                  path="/profile"
-                  element={<WorkspaceSection titleKey="nav.profileSettings" />}
-                />
+                <Route path="/profile" element={<SettingsPage />} />
                 <Route
                   path="/resumes"
                   element={<WorkspaceSection titleKey="nav.resumes" />}
@@ -140,10 +138,7 @@ export function AppRoutes({ authProps }: AppRoutesProps) {
                   path="/career-coach"
                   element={<WorkspaceSection titleKey="nav.careerCoach" />}
                 />
-                <Route
-                  path="/settings"
-                  element={<WorkspaceSection titleKey="nav.profileSettings" />}
-                />
+                <Route path="/settings" element={<SettingsPage />} />
               </Route>
             </Route>
 

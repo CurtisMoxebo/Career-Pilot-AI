@@ -112,4 +112,12 @@ export class ApiClient {
   post<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>(path, { method: 'POST', body });
   }
+
+  patch<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>(path, { method: 'PATCH', body });
+  }
+
+  delete<T>(path: string, body?: unknown): Promise<T> {
+    return this.request<T>(path, { method: 'DELETE', body });
+  }
 }
