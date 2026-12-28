@@ -166,8 +166,8 @@ export class PrismaAccountRepository implements IAccountRepository {
         jobMatches: true,
         applications: true,
         coverLetters: true,
-        interviewSessions: true,
-        careerConversations: true,
+        interviewSessions: { include: { questions: true } },
+        careerConversations: { include: { messages: true } },
         notifications: true,
       },
     });
@@ -215,6 +215,9 @@ export class PrismaAccountRepository implements IAccountRepository {
   }
 
   async deleteUserAccount(userId: string): Promise<void> {
-    await this.prisma.user.delete({ where: { id: userId } });
+    await this.prisma.$transaction([
+      this.prisma.backgroundTask.deleteMany({ where: { userId } }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
   }
 }
