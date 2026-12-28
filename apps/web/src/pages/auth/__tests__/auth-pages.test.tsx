@@ -37,7 +37,7 @@ function renderAuthRoutes(initialEntry: string, fetchImpl: typeof fetch) {
       <I18nProvider initialLocale="en">
         <MemoryRouter initialEntries={[initialEntry]}>
           <AuthProvider
-            apiBaseUrl="http://localhost:4000"
+            apiBaseUrl="/api"
             fetchImpl={fetchImpl}
             skipInitialRefresh
           >
@@ -99,12 +99,8 @@ describe('Auth pages (/login, /register, /forgot-password, /reset-password)', ()
     // OAuth links point to pluggable backend endpoints
     const googleLink = screen.getByRole('link', { name: 'Google' });
     const githubLink = screen.getByRole('link', { name: 'GitHub' });
-    expect(googleLink.getAttribute('href')).toBe(
-      'http://localhost:4000/api/auth/oauth/google',
-    );
-    expect(githubLink.getAttribute('href')).toBe(
-      'http://localhost:4000/api/auth/oauth/github',
-    );
+    expect(googleLink.getAttribute('href')).toBe('/api/auth/oauth/google');
+    expect(githubLink.getAttribute('href')).toBe('/api/auth/oauth/github');
 
     // Switch to Create Account tab
     fireEvent.click(screen.getByRole('tab', { name: 'Create Account' }));

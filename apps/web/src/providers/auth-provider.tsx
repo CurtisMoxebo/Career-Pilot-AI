@@ -125,7 +125,7 @@ export function AuthProvider({
 
   const refreshSession = useCallback(async (): Promise<AuthSessionResponse | null> => {
     try {
-      const session = await apiClient.post<AuthSessionResponse>('/api/auth/refresh');
+      const session = await apiClient.post<AuthSessionResponse>('/auth/refresh');
       applySession(session);
       return session;
     } catch (error) {
@@ -152,7 +152,7 @@ export function AuthProvider({
   const login = useCallback(
     async (dto: LoginDto): Promise<AuthUser> => {
       const session = await apiClient.post<AuthSessionResponse>(
-        '/api/auth/login',
+        '/auth/login',
         dto,
       );
       applySession(session);
@@ -164,7 +164,7 @@ export function AuthProvider({
   const register = useCallback(
     async (dto: RegisterDto): Promise<AuthUser> => {
       const session = await apiClient.post<AuthSessionResponse>(
-        '/api/auth/register',
+        '/auth/register',
         dto,
       );
       applySession(session);
@@ -175,7 +175,7 @@ export function AuthProvider({
 
   const logout = useCallback(async (): Promise<void> => {
     try {
-      await apiClient.post('/api/auth/logout');
+      await apiClient.post('/auth/logout');
     } finally {
       clearSession();
     }
@@ -183,21 +183,21 @@ export function AuthProvider({
 
   const requestPasswordReset = useCallback(
     async (dto: ForgotPasswordDto): Promise<void> => {
-      await apiClient.post('/api/auth/forgot-password', dto);
+      await apiClient.post('/auth/forgot-password', dto);
     },
     [apiClient],
   );
 
   const resetPassword = useCallback(
     async (dto: ResetPasswordDto): Promise<void> => {
-      await apiClient.post('/api/auth/reset-password', dto);
+      await apiClient.post('/auth/reset-password', dto);
     },
     [apiClient],
   );
 
   const getOAuthUrl = useCallback(
     (provider: OAuthProviderName): string =>
-      `${resolvedBaseUrl}/api/auth/oauth/${provider}`,
+      `${resolvedBaseUrl}/auth/oauth/${provider}`,
     [resolvedBaseUrl],
   );
 

@@ -81,7 +81,7 @@ describe('AuthProvider and ProtectedRoute', () => {
         <I18nProvider initialLocale="en">
           <MemoryRouter initialEntries={['/dashboard']}>
             <AuthProvider
-              apiBaseUrl="http://localhost:4000"
+              apiBaseUrl="/api"
               fetchImpl={fetchImpl}
             >
               <Routes>
@@ -102,7 +102,7 @@ describe('AuthProvider and ProtectedRoute', () => {
       );
     });
     expect(screen.getByTestId('google-url').textContent).toBe(
-      'http://localhost:4000/api/auth/oauth/google',
+      '/api/auth/oauth/google',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Do Logout' }));
@@ -130,7 +130,7 @@ describe('AuthProvider and ProtectedRoute', () => {
         <I18nProvider initialLocale="en">
           <MemoryRouter initialEntries={['/settings']}>
             <AuthProvider
-              apiBaseUrl="http://localhost:4000"
+              apiBaseUrl="/api"
               fetchImpl={fetchImpl}
             >
               <Routes>
