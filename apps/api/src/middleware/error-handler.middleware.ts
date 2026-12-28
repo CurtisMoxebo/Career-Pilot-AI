@@ -1,4 +1,8 @@
-import { ERROR_CODES } from '@careerpilot/shared';
+import {
+  DEFAULT_LOCALE,
+  ERROR_CODES,
+  type Locale,
+} from '@careerpilot/shared';
 import type {
   ErrorRequestHandler,
   NextFunction,
@@ -9,6 +13,30 @@ import { ZodError } from 'zod';
 import type { ILogger } from '../integrations/interfaces/index.js';
 import { AppError } from './app-error.js';
 
+const LOCALIZED_ERROR_MESSAGES: Record<
+  Locale,
+  {
+    readonly validationFailed: string;
+    readonly internalError: string;
+    readonly notFound: (method: string, path: string) => string;
+  }
+> = {
+  en: {
+    validationFailed: 'Request validation failed',
+    internalError: 'An unexpected error occurred',
+    notFound: (method, path) => `Route ${method} ${path} not found`,
+  },
+  fr: {
+    validationFailed: 'Échec de la validation des données de la requête',
+    internalError: 'Une erreur inattendue est survenue',
+    notFound: (method, path) => `La route ${method} ${path} est introuvable`,
+  },
+};
+
+function getMessages(req: Request) {
+  return LOCALIZED_ERROR_MESSAGES[req.locale ?? DEFAULT_LOCALE];
+}
+
 export function notFoundHandler(
   req: Request,
   _res: Response,
@@ -17,7 +45,7 @@ export function notFoundHandler(
   next(
     AppError.notFound(
       ERROR_CODES.NOT_FOUND,
-      `Route ${req.method} ${req.path} not found`,
+      getMessages(req).notFound(req.method, req.path),
     ),
   );
 }
@@ -25,6 +53,7 @@ export function notFoundHandler(
 export function createErrorHandler(logger: ILogger): ErrorRequestHandler {
   return (err: unknown, req: Request, res: Response, _next: NextFunction) => {
     const requestId = req.requestId ?? 'unknown';
+    const messages = getMessages(req);
 
     if (err instanceof AppError) {
       if (err.statusCode >= 500) {
@@ -63,7 +92,7 @@ export function createErrorHandler(logger: ILogger): ErrorRequestHandler {
       res.status(400).json({
         error: {
           code: ERROR_CODES.VALIDATION_ERROR,
-          message: 'Request validation failed',
+          message: messages.validationFailed,
           details,
         },
         requestId,
@@ -80,7 +109,7 @@ export function createErrorHandler(logger: ILogger): ErrorRequestHandler {
     res.status(500).json({
       error: {
         code: ERROR_CODES.INTERNAL_SERVER_ERROR,
-        message: 'An unexpected error occurred',
+        message: messages.internalError,
         details: [],
       },
       requestId,
