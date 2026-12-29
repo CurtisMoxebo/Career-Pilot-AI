@@ -68,11 +68,16 @@ describe('CI/CD pipelines, coverage summary & Windows Server 2022 templates', ()
     }
   });
 
-  it('defines GitHub Actions CI with lint, typecheck, V8 coverage, MariaDB integration, and build', () => {
+  it('defines GitHub Actions CI with separate parallel jobs for lint/typecheck, V8 coverage, MariaDB integration, and gated build', () => {
     const ciYaml = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/ci.yml'),
       'utf8',
     );
+    expect(ciYaml).toContain('lint-and-typecheck:');
+    expect(ciYaml).toContain('unit-tests-and-coverage:');
+    expect(ciYaml).toContain('integration-mariadb:');
+    expect(ciYaml).toContain('build-and-package:');
+    expect(ciYaml).toContain('needs:');
     expect(ciYaml).toContain('mariadb:11.4');
     expect(ciYaml).toContain('npm ci');
     expect(ciYaml).toContain('npm run build --workspace=@careerpilot/shared');

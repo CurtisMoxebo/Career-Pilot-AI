@@ -15,27 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  verify-and-build:
-    name: Lint, Typecheck, Coverage, MariaDB Integration & Build
+  lint-and-typecheck:
+    name: Lint & Typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    services:
-      mariadb-test:
-        image: mariadb:11.4
-        env:
-          MARIADB_ROOT_PASSWORD: careerpilot_test_root
-          MARIADB_DATABASE: careerpilot_test
-          MARIADB_USER: careerpilot
-          MARIADB_PASSWORD: careerpilot
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=15
-
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -61,6 +44,29 @@ jobs:
       - name: Typecheck monorepo
         run: npm run typecheck
 
+  unit-tests-and-coverage:
+    name: Unit Tests & V8 Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared contracts workspace
+        run: npm run build --workspace=@careerpilot/shared
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
       - name: Run unit, contract & component tests with V8 coverage thresholds
         run: npm run test:coverage
 
@@ -83,10 +89,72 @@ jobs:
             apps/web/coverage/lcov.info
             apps/web/coverage/coverage-summary.json
 
+  integration-mariadb:
+    name: MariaDB Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb-test:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: careerpilot_test_root
+          MARIADB_DATABASE: careerpilot_test
+          MARIADB_USER: careerpilot
+          MARIADB_PASSWORD: careerpilot
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared contracts workspace
+        run: npm run build --workspace=@careerpilot/shared
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
       - name: Run isolated Test-MariaDB integration suite
         env:
           TEST_DATABASE_URL: mysql://careerpilot:careerpilot@127.0.0.1:3306/careerpilot_test
         run: npm run test:integration
+
+  build-and-package:
+    name: Build & Release Bundle
+    needs:
+      - lint-and-typecheck
+      - unit-tests-and-coverage
+      - integration-mariadb
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
 
       - name: Production build (shared, api, web)
         run: npm run build

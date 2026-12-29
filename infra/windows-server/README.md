@@ -9,6 +9,16 @@ This folder contains the production hosting templates used by `.github/workflows
 - `scripts/backup-mariadb.ps1` — Runs `mariadb-dump` (with `MYSQL_PWD` in process memory only — no secrets in CLI args), compresses dumps to `C:\CareerPilotAI\backups\careerpilot-*.sql.gz`, and prunes backups older than `-RetentionDays` (default 14).
 - `scripts/register-backup-task.ps1` — Registers the daily Windows Task Scheduler job (`CareerPilotAI-MariaDB-DailyBackup`) at `02:00`.
 
+## CI/CD Pipeline Architecture
+
+- **CI (`.github/workflows/ci.yml` on `ubuntu-latest` for every PR & push to `main`):**
+  1. `lint-and-typecheck` — ESLint & TypeScript `tsc --noEmit` across all workspaces.
+  2. `unit-tests-and-coverage` — Vitest + `@vitest/coverage-v8` threshold enforcement, GitHub Job Summary table, and LCOV artifact upload.
+  3. `integration-mariadb` — isolated `mariadb:11.4` service container running real Prisma/API integration tests (`npm run test:integration`).
+  4. `build-and-package` *(gated on all 3 parallel verification jobs)* — full production build (`shared`, `api`, `web`) and `careerpilot-release` artifact upload on `main`.
+- **CD (`.github/workflows/cd-windows-server.yml` on `[self-hosted, windows-home-server]`):**
+  - Triggers automatically via `workflow_run` only when `CI` succeeds on `main` and repository variable `ENABLE_WINDOWS_CD == 'true'`, or manually via `workflow_dispatch`.
+
 ## Enabling Automated CD on `main`
 
 1. Install a self-hosted GitHub Actions runner on Windows Server 2022 with label `windows-home-server` running as a Windows Service.
