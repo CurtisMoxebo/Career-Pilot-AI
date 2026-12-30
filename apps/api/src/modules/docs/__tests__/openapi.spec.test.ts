@@ -52,6 +52,15 @@ describe('buildOpenApiDocument', () => {
         '/api/account/change-password',
         '/api/account/export',
         '/api/account',
+        '/api/profile',
+        '/api/profile/experiences',
+        '/api/profile/experiences/{id}',
+        '/api/profile/educations',
+        '/api/profile/educations/{id}',
+        '/api/profile/skills/catalog',
+        '/api/profile/skills',
+        '/api/profile/skills/{id}',
+        '/api/profile/preferences',
       ]),
     );
     expect(OAUTH_PROVIDERS).toEqual(['google', 'github']);

@@ -3,8 +3,12 @@ import {
   ERROR_CODES,
   OAUTH_PROVIDERS,
   PAGINATION_DEFAULTS,
+  PROFILE_LIMITS,
+  SENIORITY_LEVELS,
+  SKILL_PROFICIENCY_LEVELS,
   SUPPORTED_LOCALES,
   SUPPORTED_THEMES,
+  WORK_MODES,
 } from '@careerpilot/shared';
 import { REFRESH_COOKIE_NAME } from '../auth/auth.routes.js';
 
@@ -44,6 +48,10 @@ export function buildOpenApiDocument(
       {
         name: 'Account & Law 25 Privacy',
         description: 'UI preference persistence, password change, data export, and account deletion',
+      },
+      {
+        name: 'Profile & Career Preferences',
+        description: 'Ownership-scoped profile, experience, education, normalized skills, and job search preferences',
       },
     ],
     components: {
@@ -289,6 +297,75 @@ export function buildOpenApiDocument(
                 },
               },
             },
+          },
+        },
+        UserProfileRequest: {
+          type: 'object',
+          required: ['fullName'],
+          properties: {
+            fullName: { type: 'string', minLength: 1, maxLength: PROFILE_LIMITS.FULL_NAME_MAX },
+            summary: { type: 'string', maxLength: PROFILE_LIMITS.SUMMARY_MAX, nullable: true },
+            phone: { type: 'string', maxLength: PROFILE_LIMITS.PHONE_MAX, nullable: true },
+            location: { type: 'string', maxLength: PROFILE_LIMITS.LOCATION_MAX, nullable: true },
+            linkedinUrl: { type: 'string', format: 'uri', nullable: true },
+            portfolioUrl: { type: 'string', format: 'uri', nullable: true },
+          },
+        },
+        ExperienceRequest: {
+          type: 'object',
+          required: ['company', 'title', 'startDate'],
+          properties: {
+            company: { type: 'string', maxLength: PROFILE_LIMITS.COMPANY_MAX },
+            title: { type: 'string', maxLength: PROFILE_LIMITS.TITLE_MAX },
+            location: { type: 'string', maxLength: PROFILE_LIMITS.LOCATION_MAX, nullable: true },
+            startDate: { type: 'string', format: 'date' },
+            endDate: { type: 'string', format: 'date', nullable: true },
+            isCurrent: { type: 'boolean', default: false },
+            description: { type: 'string', maxLength: PROFILE_LIMITS.DESCRIPTION_MAX, nullable: true },
+          },
+        },
+        EducationRequest: {
+          type: 'object',
+          required: ['institution', 'degree'],
+          properties: {
+            institution: { type: 'string', maxLength: PROFILE_LIMITS.INSTITUTION_MAX },
+            degree: { type: 'string', maxLength: PROFILE_LIMITS.DEGREE_MAX },
+            fieldOfStudy: { type: 'string', maxLength: PROFILE_LIMITS.FIELD_OF_STUDY_MAX, nullable: true },
+            startDate: { type: 'string', format: 'date', nullable: true },
+            endDate: { type: 'string', format: 'date', nullable: true },
+            description: { type: 'string', maxLength: PROFILE_LIMITS.DESCRIPTION_MAX, nullable: true },
+          },
+        },
+        UserSkillRequest: {
+          type: 'object',
+          required: ['skillName'],
+          properties: {
+            skillName: { type: 'string', maxLength: PROFILE_LIMITS.SKILL_NAME_MAX },
+            category: { type: 'string', maxLength: PROFILE_LIMITS.SKILL_CATEGORY_MAX, nullable: true },
+            proficiencyLevel: {
+              type: 'string',
+              enum: [...SKILL_PROFICIENCY_LEVELS],
+              default: 'intermediate',
+            },
+            evidence: { type: 'string', maxLength: PROFILE_LIMITS.SKILL_EVIDENCE_MAX, nullable: true },
+          },
+        },
+        UpdateUserSkillRequest: {
+          type: 'object',
+          required: ['proficiencyLevel'],
+          properties: {
+            proficiencyLevel: { type: 'string', enum: [...SKILL_PROFICIENCY_LEVELS] },
+            evidence: { type: 'string', maxLength: PROFILE_LIMITS.SKILL_EVIDENCE_MAX, nullable: true },
+          },
+        },
+        CareerPreferenceRequest: {
+          type: 'object',
+          properties: {
+            targetRoles: { type: 'array', items: { type: 'string' } },
+            preferredLocations: { type: 'array', items: { type: 'string' } },
+            workMode: { type: 'string', enum: [...WORK_MODES], nullable: true },
+            seniorityLevel: { type: 'string', enum: [...SENIORITY_LEVELS], nullable: true },
+            searchSettings: { type: 'object' },
           },
         },
       },
@@ -588,6 +665,221 @@ export function buildOpenApiDocument(
               content: { 'application/json': { schema: ERROR_REF } },
             },
           },
+        },
+      },
+      '/api/profile': {
+        get: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Get authenticated user professional profile',
+          security: BEARER_SECURITY,
+          responses: {
+            '200': { description: 'User profile returned' },
+            '401': { description: 'Unauthorized', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+        put: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Create or update authenticated user professional profile',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/UserProfileRequest' } },
+            },
+          },
+          responses: {
+            '200': { description: 'User profile saved' },
+            '400': { description: 'Validation error', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+      },
+      '/api/profile/experiences': {
+        get: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'List work experiences for authenticated user',
+          security: BEARER_SECURITY,
+          responses: { '200': { description: 'Experiences returned' } },
+        },
+        post: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Add a work experience entry',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ExperienceRequest' } },
+            },
+          },
+          responses: { '201': { description: 'Experience created' } },
+        },
+      },
+      '/api/profile/experiences/{id}': {
+        put: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Update an owned work experience entry',
+          security: BEARER_SECURITY,
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/ExperienceRequest' } },
+            },
+          },
+          responses: {
+            '200': { description: 'Experience updated' },
+            '404': { description: 'Experience not found', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+        delete: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Delete an owned work experience entry',
+          security: BEARER_SECURITY,
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'Experience deleted' },
+            '404': { description: 'Experience not found', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+      },
+      '/api/profile/educations': {
+        get: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'List education and certification entries for authenticated user',
+          security: BEARER_SECURITY,
+          responses: { '200': { description: 'Education entries returned' } },
+        },
+        post: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Add an education or certification entry',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/EducationRequest' } },
+            },
+          },
+          responses: { '201': { description: 'Education created' } },
+        },
+      },
+      '/api/profile/educations/{id}': {
+        put: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Update an owned education entry',
+          security: BEARER_SECURITY,
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/EducationRequest' } },
+            },
+          },
+          responses: {
+            '200': { description: 'Education updated' },
+            '404': { description: 'Education not found', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+        delete: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Delete an owned education entry',
+          security: BEARER_SECURITY,
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'Education deleted' },
+            '404': { description: 'Education not found', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+      },
+      '/api/profile/skills/catalog': {
+        get: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Search normalized skill catalog for autocomplete',
+          security: BEARER_SECURITY,
+          parameters: [
+            { name: 'q', in: 'query', required: false, schema: { type: 'string' } },
+            {
+              name: 'limit',
+              in: 'query',
+              required: false,
+              schema: {
+                type: 'integer',
+                minimum: 1,
+                maximum: PROFILE_LIMITS.SKILL_CATALOG_MAX_LIMIT,
+                default: PROFILE_LIMITS.SKILL_CATALOG_DEFAULT_LIMIT,
+              },
+            },
+          ],
+          responses: { '200': { description: 'Matching normalized skills returned' } },
+        },
+      },
+      '/api/profile/skills': {
+        get: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'List normalized skills attached to authenticated user profile',
+          security: BEARER_SECURITY,
+          responses: { '200': { description: 'User skills returned' } },
+        },
+        post: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Add and auto-normalize a skill onto the user profile',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/UserSkillRequest' } },
+            },
+          },
+          responses: {
+            '201': { description: 'User skill created' },
+            '409': { description: 'Skill already on profile', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+      },
+      '/api/profile/skills/{id}': {
+        put: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Update proficiency level or evidence for an owned user skill',
+          security: BEARER_SECURITY,
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/UpdateUserSkillRequest' } },
+            },
+          },
+          responses: {
+            '200': { description: 'User skill updated' },
+            '404': { description: 'Skill not found', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+        delete: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Remove an owned skill from the user profile',
+          security: BEARER_SECURITY,
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'User skill removed' },
+            '404': { description: 'Skill not found', content: { 'application/json': { schema: ERROR_REF } } },
+          },
+        },
+      },
+      '/api/profile/preferences': {
+        get: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Get career search preferences for authenticated user',
+          security: BEARER_SECURITY,
+          responses: { '200': { description: 'Career preferences returned' } },
+        },
+        put: {
+          tags: ['Profile & Career Preferences'],
+          summary: 'Create or update career search preferences',
+          security: BEARER_SECURITY,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/CareerPreferenceRequest' } },
+            },
+          },
+          responses: { '200': { description: 'Career preferences saved' } },
         },
       },
     },

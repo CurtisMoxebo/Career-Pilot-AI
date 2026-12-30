@@ -40,6 +40,11 @@ import {
 } from '../modules/auth/auth.repository.js';
 import { AuthService } from '../modules/auth/auth.service.js';
 import { TokenService } from '../modules/auth/token.service.js';
+import {
+  PrismaProfileRepository,
+  type IProfileRepository,
+} from '../modules/profile/profile.repository.js';
+import { ProfileService } from '../modules/profile/profile.service.js';
 
 export interface AppContainer {
   readonly config: AppConfig;
@@ -59,6 +64,8 @@ export interface AppContainer {
   readonly authService: AuthService;
   readonly accountRepository: IAccountRepository;
   readonly accountService: AccountService;
+  readonly profileRepository: IProfileRepository;
+  readonly profileService: ProfileService;
 }
 
 export type ContainerOverrides = Partial<Omit<AppContainer, 'config'>>;
@@ -163,6 +170,11 @@ export function createContainer(
     overrides.accountService ??
     new AccountService(accountRepository, passwordHasher, fileStorage, logger);
 
+  const profileRepository =
+    overrides.profileRepository ?? new PrismaProfileRepository(prisma);
+  const profileService =
+    overrides.profileService ?? new ProfileService(profileRepository, logger);
+
   return {
     config,
     prisma,
@@ -182,5 +194,7 @@ export function createContainer(
     authService,
     accountRepository,
     accountService,
+    profileRepository,
+    profileService,
   };
 }
