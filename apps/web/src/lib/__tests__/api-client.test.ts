@@ -18,6 +18,15 @@ describe('ApiClient', () => {
     const data = await client.get<{ status: string }>('/health');
     expect(data).toEqual({ status: 'ok' });
 
+    await client.put('/profile', { fullName: 'Elena' });
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      'http://localhost:4000/api/profile',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ fullName: 'Elena' }),
+      }),
+    );
+
     expect(mockFetch).toHaveBeenCalledWith(
       'http://localhost:4000/api/health',
       expect.objectContaining({
