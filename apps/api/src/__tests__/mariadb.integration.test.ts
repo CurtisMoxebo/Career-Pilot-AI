@@ -560,4 +560,290 @@ describe('MariaDB + Prisma + Express end-to-end integration suite', () => {
     expect(taskCount).toBe(0);
     expect(userBCount).toBe(1);
   });
+
+  it('persists Profile, Experience, Education, normalized Skills, and Career Preferences in MariaDB with cross-user ownership denial', async () => {
+    const regA = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'diana@example.org',
+        password: 'StrongPassword123!',
+        fullName: 'Diana Prince',
+        consentAccepted: true,
+      }),
+    });
+    const {
+      data: { accessToken: tokenA },
+    } = (await regA.json()) as { data: { accessToken: string } };
+
+    const regB = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'clark@example.org',
+        password: 'StrongPassword123!',
+        fullName: 'Clark Kent',
+        consentAccepted: true,
+      }),
+    });
+    const {
+      data: { accessToken: tokenB },
+    } = (await regB.json()) as { data: { accessToken: string } };
+
+    const headersA = {
+      Authorization: `Bearer ${tokenA}`,
+      'Content-Type': 'application/json',
+    };
+    const headersB = {
+      Authorization: `Bearer ${tokenB}`,
+      'Content-Type': 'application/json',
+    };
+
+    // PUT / GET /api/profile
+    const putProfile = await fetch(`${baseUrl}/api/profile`, {
+      method: 'PUT',
+      headers: headersA,
+      body: JSON.stringify({
+        fullName: 'Diana Prince',
+        summary: 'Staff Product Engineer focused on accessibility and scale.',
+        phone: '+1 514-555-0192',
+        location: 'Montreal, QC',
+        linkedinUrl: 'https://linkedin.com/in/diana',
+        portfolioUrl: 'https://diana.dev',
+      }),
+    });
+    expect(putProfile.status).toBe(200);
+    const getProfile = await fetch(`${baseUrl}/api/profile`, {
+      headers: headersA,
+    });
+    const profileBody = (await getProfile.json()) as {
+      data: { fullName: string; location: string; portfolioUrl: string };
+    };
+    expect(profileBody.data.fullName).toBe('Diana Prince');
+    expect(profileBody.data.location).toBe('Montreal, QC');
+    expect(profileBody.data.portfolioUrl).toBe('https://diana.dev');
+
+    // Experiences CRUD + cross-user 404
+    const expCreate = await fetch(`${baseUrl}/api/profile/experiences`, {
+      method: 'POST',
+      headers: headersA,
+      body: JSON.stringify({
+        company: 'Vercel',
+        title: 'Senior Frontend Engineer',
+        location: 'Remote',
+        startDate: '2023-02-01',
+        isCurrent: true,
+        description: 'Edge caching & design systems',
+      }),
+    });
+    expect(expCreate.status).toBe(201);
+    const { data: exp } = (await expCreate.json()) as { data: { id: string } };
+
+    const crossExpUpdate = await fetch(
+      `${baseUrl}/api/profile/experiences/${exp.id}`,
+      {
+        method: 'PUT',
+        headers: headersB,
+        body: JSON.stringify({
+          company: 'EvilCorp',
+          title: 'Hijacked',
+          startDate: '2023-02-01',
+          isCurrent: true,
+        }),
+      },
+    );
+    expect(crossExpUpdate.status).toBe(404);
+    expect(
+      ((await crossExpUpdate.json()) as { error: { code: string } }).error.code,
+    ).toBe(ERROR_CODES.PROFILE_EXPERIENCE_NOT_FOUND);
+
+    const ownExpUpdate = await fetch(
+      `${baseUrl}/api/profile/experiences/${exp.id}`,
+      {
+        method: 'PUT',
+        headers: headersA,
+        body: JSON.stringify({
+          company: 'Vercel',
+          title: 'Staff Frontend Engineer',
+          startDate: '2023-02-01',
+          isCurrent: true,
+        }),
+      },
+    );
+    expect(ownExpUpdate.status).toBe(200);
+
+    // Educations CRUD + cross-user 404
+    const eduCreate = await fetch(`${baseUrl}/api/profile/educations`, {
+      method: 'POST',
+      headers: headersA,
+      body: JSON.stringify({
+        institution: 'McGill University',
+        degree: 'B.Eng.',
+        fieldOfStudy: 'Software Engineering',
+        startDate: '2015-09-01',
+        endDate: '2019-05-01',
+      }),
+    });
+    expect(eduCreate.status).toBe(201);
+    const { data: edu } = (await eduCreate.json()) as { data: { id: string } };
+
+    expect(
+      (
+        await fetch(`${baseUrl}/api/profile/educations/${edu.id}`, {
+          method: 'DELETE',
+          headers: headersB,
+        })
+      ).status,
+    ).toBe(404);
+
+    // Normalized Skill catalog search + auto-normalization + duplicate 409
+    const catalogRes = await fetch(
+      `${baseUrl}/api/profile/skills/catalog?q=type`,
+      { headers: headersA },
+    );
+    expect(catalogRes.status).toBe(200);
+    const catalogBody = (await catalogRes.json()) as {
+      data: Array<{ id: string; normalizedName: string }>;
+    };
+    expect(catalogBody.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: seed.typescriptSkillId,
+          normalizedName: 'typescript',
+        }),
+      ]),
+    );
+
+    const tsSkillRes = await fetch(`${baseUrl}/api/profile/skills`, {
+      method: 'POST',
+      headers: headersA,
+      body: JSON.stringify({
+        skillName: '  TypeScript  ',
+        proficiencyLevel: 'expert',
+        evidence: '7+ years production TypeScript',
+      }),
+    });
+    expect(tsSkillRes.status).toBe(201);
+    const { data: tsSkill } = (await tsSkillRes.json()) as {
+      data: { id: string; skillId: string; normalizedName: string };
+    };
+    expect(tsSkill.skillId).toBe(seed.typescriptSkillId);
+
+    const graphqlSkillRes = await fetch(`${baseUrl}/api/profile/skills`, {
+      method: 'POST',
+      headers: headersA,
+      body: JSON.stringify({
+        skillName: 'GraphQL',
+        category: 'backend',
+        proficiencyLevel: 'advanced',
+      }),
+    });
+    expect(graphqlSkillRes.status).toBe(201);
+    const { data: graphqlSkill } = (await graphqlSkillRes.json()) as {
+      data: { id: string; normalizedName: string };
+    };
+    expect(graphqlSkill.normalizedName).toBe('graphql');
+
+    const dupSkillRes = await fetch(`${baseUrl}/api/profile/skills`, {
+      method: 'POST',
+      headers: headersA,
+      body: JSON.stringify({
+        skillName: 'typescript',
+        proficiencyLevel: 'beginner',
+      }),
+    });
+    expect(dupSkillRes.status).toBe(409);
+
+    expect(
+      (
+        await fetch(`${baseUrl}/api/profile/skills/${tsSkill.id}`, {
+          method: 'DELETE',
+          headers: headersB,
+        })
+      ).status,
+    ).toBe(404);
+
+    // Career Preferences PUT / GET
+    const putPrefs = await fetch(`${baseUrl}/api/profile/preferences`, {
+      method: 'PUT',
+      headers: headersA,
+      body: JSON.stringify({
+        targetRoles: ['Staff Product Engineer', 'staff product engineer', 'Frontend Architect'],
+        preferredLocations: ['Montreal, QC', 'Remote (North America)'],
+        workMode: 'remote',
+        seniorityLevel: 'staff',
+        searchSettings: {
+          includeRemoteWorldwide: true,
+          minSalary: 160000,
+          maxSalary: 220000,
+          currency: 'CAD',
+          aiOutputLocale: 'en',
+        },
+      }),
+    });
+    expect(putPrefs.status).toBe(200);
+    const getPrefs = await fetch(`${baseUrl}/api/profile/preferences`, {
+      headers: headersA,
+    });
+    const prefsBody = (await getPrefs.json()) as {
+      data: {
+        targetRoles: string[];
+        workMode: string;
+        seniorityLevel: string;
+        searchSettings: { currency: string };
+      };
+    };
+    expect(prefsBody.data.targetRoles).toEqual([
+      'Staff Product Engineer',
+      'Frontend Architect',
+    ]);
+    expect(prefsBody.data.workMode).toBe('remote');
+    expect(prefsBody.data.searchSettings.currency).toBe('CAD');
+
+    // Verify Law 25 export includes all persisted profile data
+    const exportRes = await fetch(`${baseUrl}/api/account/export`, {
+      headers: headersA,
+    });
+    expect(exportRes.status).toBe(200);
+    const exportBody = (await exportRes.json()) as {
+      data: {
+        profile: { fullName: string };
+        careerPreference: { workMode: string };
+        experiences: unknown[];
+        educations: unknown[];
+        skills: unknown[];
+      };
+    };
+    expect(exportBody.data.profile.fullName).toBe('Diana Prince');
+    expect(exportBody.data.careerPreference.workMode).toBe('remote');
+    expect(exportBody.data.experiences).toHaveLength(1);
+    expect(exportBody.data.educations).toHaveLength(1);
+    expect(exportBody.data.skills).toHaveLength(2);
+
+    // Owner deletes work cleanly
+    expect(
+      (
+        await fetch(`${baseUrl}/api/profile/skills/${graphqlSkill.id}`, {
+          method: 'DELETE',
+          headers: headersA,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await fetch(`${baseUrl}/api/profile/educations/${edu.id}`, {
+          method: 'DELETE',
+          headers: headersA,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await fetch(`${baseUrl}/api/profile/experiences/${exp.id}`, {
+          method: 'DELETE',
+          headers: headersA,
+        })
+      ).status,
+    ).toBe(200);
+  });
 });
