@@ -8,6 +8,7 @@ import { createRequestContextMiddleware } from './middleware/request-context.mid
 import { createAccountRouter } from './modules/account/account.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createDocsRouter } from './modules/docs/docs.routes.js';
+import { createProfileRouter } from './modules/profile/profile.routes.js';
 
 export function createApp(container: AppContainer): Express {
   const app = express();
@@ -62,6 +63,14 @@ export function createApp(container: AppContainer): Express {
       accountService: container.accountService,
       tokenService: container.tokenService,
       isProduction: container.config.nodeEnv === 'production',
+    }),
+  );
+
+  app.use(
+    '/api/profile',
+    createProfileRouter({
+      profileService: container.profileService,
+      tokenService: container.tokenService,
     }),
   );
 

@@ -3,13 +3,18 @@ import {
   careerPreferenceSchema,
   changePasswordSchema,
   deleteAccountSchema,
+  educationSchema,
+  experienceSchema,
   forgotPasswordSchema,
   loginSchema,
   paginationQuerySchema,
   privacySettingsSchema,
   registerSchema,
   resetPasswordSchema,
+  searchSettingsSchema,
+  skillCatalogQuerySchema,
   uiPreferencesSchema,
+  updateUserSkillSchema,
   userProfileSchema,
   userSkillSchema,
 } from '../index.js';
@@ -84,6 +89,98 @@ describe('shared Zod schemas', () => {
       proficiencyLevel: 'expert',
     });
     expect(skill.proficiencyLevel).toBe('expert');
+
+    expect(
+      updateUserSkillSchema.parse({
+        proficiencyLevel: 'advanced',
+        evidence: 'Led migration across 4 services',
+      }).proficiencyLevel,
+    ).toBe('advanced');
+
+    expect(skillCatalogQuerySchema.parse({})).toEqual({ q: '', limit: 20 });
+    expect(skillCatalogQuerySchema.parse({ q: 'react', limit: '10' })).toEqual({
+      q: 'react',
+      limit: 10,
+    });
+  });
+
+  it('validates experience, education, and career search settings date and range rules', () => {
+    const currentExp = experienceSchema.parse({
+      company: 'Vercel',
+      title: 'Senior Frontend Engineer',
+      startDate: '2023-01-01',
+      isCurrent: true,
+    });
+    expect(currentExp.isCurrent).toBe(true);
+
+    const pastExp = experienceSchema.parse({
+      company: 'Acme',
+      title: 'Engineer',
+      startDate: '2020-01-01',
+      endDate: '2022-06-01',
+      isCurrent: false,
+    });
+    expect(pastExp.endDate).toBe('2022-06-01');
+
+    expect(() =>
+      experienceSchema.parse({
+        company: 'Acme',
+        title: 'Engineer',
+        startDate: '2023-01-01',
+        endDate: '2022-01-01',
+        isCurrent: false,
+      }),
+    ).toThrow(/End date/);
+
+    expect(() =>
+      experienceSchema.parse({
+        company: 'Acme',
+        title: 'Engineer',
+        startDate: 'not-a-date',
+      }),
+    ).toThrow(/Invalid ISO date/);
+
+    expect(
+      educationSchema.parse({
+        institution: 'McGill University',
+        degree: 'B.Eng.',
+        fieldOfStudy: 'Software Engineering',
+        startDate: '2015-09-01',
+        endDate: '2019-05-01',
+      }).institution,
+    ).toBe('McGill University');
+
+    expect(
+      educationSchema.parse({
+        institution: 'W3C',
+        degree: 'WCAG CPACC Certification',
+      }).startDate,
+    ).toBeUndefined();
+
+    expect(() =>
+      educationSchema.parse({
+        institution: 'McGill',
+        degree: 'B.Eng.',
+        startDate: '2020-01-01',
+        endDate: '2019-01-01',
+      }),
+    ).toThrow(/End date/);
+
+    expect(
+      searchSettingsSchema.parse({
+        includeRemoteWorldwide: true,
+        minSalary: 120000,
+        maxSalary: 160000,
+        currency: 'CAD',
+        aiOutputLocale: 'fr',
+      }).currency,
+    ).toBe('CAD');
+
+    expect(searchSettingsSchema.parse({ minSalary: 100000 }).maxSalary).toBeUndefined();
+
+    expect(() =>
+      searchSettingsSchema.parse({ minSalary: 160000, maxSalary: 120000 }),
+    ).toThrow(/Maximum salary/);
   });
 
   it('validates account password change, Law 25 privacy toggle, and account deletion confirmation', () => {
