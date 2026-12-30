@@ -106,7 +106,7 @@ export function AppShell({
       {/* Desktop Fixed 240px Left Navigation Rail */}
       <aside
         aria-label="Primary navigation"
-        className="hidden w-60 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface-low p-4 md:flex"
+        className="hidden w-60 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface-low p-4 md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto"
       >
         <div>
           <div className="mb-6 flex items-center gap-2.5 px-2">

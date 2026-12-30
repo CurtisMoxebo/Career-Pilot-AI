@@ -35,6 +35,11 @@ describe('AppShell and HeaderControls', () => {
     expect(screen.getByAltText('CareerPilot AI').getAttribute('src')).toBe(
       '/images/logo.png',
     );
+    const desktopRail = screen.getByRole('complementary', {
+      name: 'Primary navigation',
+    });
+    expect(desktopRail.className).toContain('md:sticky');
+    expect(desktopRail.className).toContain('md:h-screen');
 
     // Open SVG flag language dropdown and switch to French
     fireEvent.click(screen.getByRole('button', { name: 'Language' }));
